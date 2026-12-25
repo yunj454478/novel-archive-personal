@@ -98,7 +98,9 @@ function renderPlans(){
 }
 function planEditor(id){
  const p=currentProject,n=(p.plans||[]).find(x=>x.id===id&&!x.deletedAt);
- let blocks=n?.blocks?structuredClone(n.blocks):[{text:n?.body||""},...(n?.images||[]).map(im=>({image:im.data,name:im.name})),{text:""}];
+ let blocks=n?.blocks?structuredClone(n.blocks):[{text:n?.body||""},...(n?.images||[]).flatMap(im=>[{image:im.data,name:im.name},{text:""}])];
+ if(!blocks.length)blocks=[{text:""}];
+ blocks=blocks.filter((b,i)=>b.image||b.text||!(blocks[i-1]&&!blocks[i-1].image&&!blocks[i-1].text));
  let dirty=false, active=0, loading=false;
  $("#app").innerHTML=`<button class="back" id="planBack">← 작품 구상</button>
  <div class="editor-top"><div><div class="eyebrow">${esc(p.title)} · 작품 구상</div><input id="planTitle" class="title-input" type="text" placeholder="구상 제목" value="${esc(n?.title||"")}"></div></div>
