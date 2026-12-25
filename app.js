@@ -176,8 +176,22 @@ function wireDragReorder(){
 
 function newEpisode(){const next=Math.max(0,...activeEpisodes(currentProject).map(e=>e.number))+1;modal(`<div class="modal-head"><h2>새 회차</h2><button class="icon-btn" id="cancelModal">×</button></div><label>회차 번호</label><input id="eNumber" type="number" min="1" value="${next}"><label>회차 제목</label><input id="eTitle" type="text" placeholder="회차 제목"><div class="toolbar end"><button id="cancelModal2">취소</button><button class="primary" id="createEpisode">작성 시작</button></div>`);$("#cancelModal").onclick=$("#cancelModal2").onclick=closeModal;$("#createEpisode").onclick=()=>{const number=Math.max(1,Number($("#eNumber").value)||next);if(currentProject.episodes.some(e=>!e.deletedAt&&e.number===number)){toast("이미 사용 중인 회차 번호예요.");return}const e={id:uid(),number,order:activeEpisodes(currentProject).length+1,title:$("#eTitle").value.trim(),content:"",created:Date.now(),updated:Date.now()};currentProject.episodes.push(e);persist();closeModal();openEpisode(e.id)}}
 function openEpisode(id){currentEpisode=currentProject.episodes.find(e=>e.id===id&&!e.deletedAt);if(!currentEpisode)return;renderEditor()}
+function manuscriptHTML(html){
+ const doc=new DOMParser().parseFromString(html||"","text/html");
+ function clean(node){
+  if(node.nodeType===3)return esc(node.textContent);
+  if(node.nodeType!==1)return "";
+  const tag=node.tagName.toLowerCase();
+  if(["script","style"].includes(tag))return "";
+  const inside=[...node.childNodes].map(clean).join("");
+  if(tag==="br")return "<br>";
+  if(["div","p","b","i","u","strong","em"].includes(tag))return "<"+tag+">"+inside+"</"+tag+">";
+  return inside;
+ }
+ return [...doc.body.childNodes].map(clean).join("");
+}
 function renderEditor(){
- const e=currentEpisode;applyWritingPrefs();$("#app").innerHTML=`<button class="back" id="projectBack">← ${esc(currentProject.title)}</button><div class="editor-top"><div><div class="eyebrow">${e.number}화 · ${esc(currentProject.title)}</div><input id="episodeTitle" type="text" value="${esc(e.title)}" placeholder="회차 제목" class="title-input"></div><span id="saveStatus" class="status">저장됨</span></div><div class="writing-settings"><div class="setting-group"><span class="setting-label">글꼴</span><button class="setting-btn ${writingPrefs.font==="serif"?"active":""}" data-font="serif">명조체</button><button class="setting-btn ${writingPrefs.font==="sans"?"active":""}" data-font="sans">고딕체</button></div><div class="setting-group"><span class="setting-label">크기</span><button class="setting-btn ${writingPrefs.size==="small"?"active":""}" data-size="small">작게</button><button class="setting-btn ${writingPrefs.size==="normal"?"active":""}" data-size="normal">보통</button><button class="setting-btn ${writingPrefs.size==="large"?"active":""}" data-size="large">크게</button></div><div class="setting-group"><span class="setting-label">원고</span><button class="setting-btn ${writingPrefs.paper==="dark"?"active":""}" data-paper-choice="dark">다크</button><button class="setting-btn ${writingPrefs.paper==="light"?"active":""}" data-paper-choice="light">화이트</button></div></div><textarea id="editor" class="editor" placeholder="이곳에 원고를 작성하세요…">${esc(e.content)}</textarea><div class="row between editor-meta"><span class="muted" id="charCount"></span><span class="muted">자동 저장</span></div><div class="toolbar"><button id="readMode">읽기 모드</button><button id="singleTxt">이 회차 TXT</button><button id="copyEpisode">원고 전체 복사</button><button id="prevEpisode">← 이전</button><button id="nextEpisode">다음 →</button></div>`;
+ const e=currentEpisode;applyWritingPrefs();$("#app").innerHTML=`<button class="back" id="projectBack">← ${esc(currentProject.title)}</button><div class="editor-top"><div><div class="eyebrow">${e.number}화 · ${esc(currentProject.title)}</div><input id="episodeTitle" type="text" value="${esc(e.title)}" placeholder="회차 제목" class="title-input"></div><span id="saveStatus" class="status">저장됨</span></div><div class="writing-settings"><div class="setting-group"><span class="setting-label">글꼴</span><button class="setting-btn ${writingPrefs.font==="serif"?"active":""}" data-font="serif">명조체</button><button class="setting-btn ${writingPrefs.font==="sans"?"active":""}" data-font="sans">고딕체</button></div><div class="setting-group"><span class="setting-label">크기</span><button class="setting-btn ${writingPrefs.size==="small"?"active":""}" data-size="small">작게</button><button class="setting-btn ${writingPrefs.size==="normal"?"active":""}" data-size="normal">보통</button><button class="setting-btn ${writingPrefs.size==="large"?"active":""}" data-size="large">크게</button></div><div class="setting-group"><span class="setting-label">원고</span><button class="setting-btn ${writingPrefs.paper==="dark"?"active":""}" data-paper-choice="dark">다크</button><button class="setting-btn ${writingPrefs.paper==="light"?"active":""}" data-paper-choice="light">화이트</button></div></div><div class="format-tools" role="toolbar" aria-label="글자 서식"><button data-format="bold" aria-label="굵게"><b>B</b> 굵게</button><button data-format="italic" aria-label="기울임"><i>I</i> 기울임</button><button data-format="underline" aria-label="밑줄"><u>U</u> 밑줄</button></div><div id="editor" class="editor rich-editor" contenteditable="true" role="textbox" aria-multiline="true" aria-label="원고 작성" data-placeholder="이곳에 원고를 작성하세요…">${e.contentHTML!==undefined?manuscriptHTML(e.contentHTML):esc(e.content||"").replace(/\n/g,"<br>")}</div><div class="row between editor-meta"><span class="muted" id="charCount"></span><span class="muted">자동 저장</span></div><div class="toolbar"><button id="readMode">읽기 모드</button><button id="singleTxt">이 회차 TXT</button><button id="copyEpisode">원고 전체 복사</button><button id="prevEpisode">← 이전</button><button id="nextEpisode">다음 →</button></div>`;
  $("#projectBack").onclick=()=>{persist();renderProject()};
  function syncControls(){
   document.querySelectorAll("[data-font], [data-size], [data-paper-choice]").forEach(x=>{
@@ -189,14 +203,25 @@ function renderEditor(){
  document.querySelectorAll("[data-size]").forEach(b=>b.onclick=()=>{writingPrefs.size=b.dataset.size;saveWritingPrefs();syncControls()});
  document.querySelectorAll("[data-paper-choice]").forEach(b=>b.onclick=()=>{writingPrefs.paper=b.dataset.paperChoice;saveWritingPrefs();syncControls()});
  syncControls();
- $("#editor").oninput=()=>{e.content=$("#editor").value;e.updated=Date.now();updateCount();scheduleSave()};
+ const editor=$("#editor");
+ function saveEditor(){e.content=editor.innerText.replace(/\r/g,"");e.contentHTML=manuscriptHTML(editor.innerHTML);e.updated=Date.now();updateCount();scheduleSave()}
+ editor.oninput=saveEditor;
+ editor.onpaste=ev=>{ev.preventDefault();document.execCommand("insertText",false,ev.clipboardData.getData("text/plain"));saveEditor()};
+ let savedRange=null;
+ function rememberSelection(){const sel=window.getSelection();if(sel.rangeCount&&editor.contains(sel.anchorNode)&&editor.contains(sel.focusNode))savedRange=sel.getRangeAt(0).cloneRange()}
+ function updateFormats(){document.querySelectorAll("[data-format]").forEach(b=>{const on=document.queryCommandState(b.dataset.format);b.classList.toggle("active",on);b.setAttribute("aria-pressed",String(on))})}
+ editor.onkeyup=editor.onmouseup=editor.ontouchend=()=>{rememberSelection();updateFormats()};
+ document.querySelectorAll("[data-format]").forEach(b=>{
+  b.onpointerdown=ev=>{rememberSelection();ev.preventDefault()};
+  b.onclick=()=>{editor.focus();if(savedRange){const sel=window.getSelection();sel.removeAllRanges();sel.addRange(savedRange)}document.execCommand(b.dataset.format,false);rememberSelection();updateFormats();saveEditor()};
+ });
  $("#episodeTitle").oninput=()=>{e.title=$("#episodeTitle").value;e.updated=Date.now();scheduleSave()};
  function updateCount(){const v=e.content||"";$("#charCount").textContent=`${fmt(v.length)}자 · 공백 제외 ${fmt(v.replace(/\s/g,"").length)}자`};updateCount();
  const sorted=activeEpisodes(currentProject),i=sorted.findIndex(x=>x.id===e.id);
  $("#prevEpisode").disabled=i<=0;$("#nextEpisode").disabled=i>=sorted.length-1;
  $("#prevEpisode").onclick=()=>{if(i>0){persist();openEpisode(sorted[i-1].id)}};$("#nextEpisode").onclick=()=>{if(i<sorted.length-1){persist();openEpisode(sorted[i+1].id)}};
- $("#readMode").onclick=()=>{persist();applyWritingPrefs();modal(`<div class="row between"><div><div class="eyebrow">${e.number}화</div><h2>${esc(e.title||"제목 없음")}</h2></div><button id="closeRead" class="icon-btn">×</button></div><article class="reading-view">${esc(e.content)}</article>`);$("#closeRead").onclick=closeModal};
- $("#copyEpisode").onclick=()=>copyManuscript($("#editor").value);
+ $("#readMode").onclick=()=>{persist();applyWritingPrefs();modal(`<div class="row between"><div><div class="eyebrow">${e.number}화</div><h2>${esc(e.title||"제목 없음")}</h2></div><button id="closeRead" class="icon-btn">×</button></div><article class="reading-view">${e.contentHTML!==undefined?manuscriptHTML(e.contentHTML):esc(e.content)}</article>`);$("#closeRead").onclick=closeModal};
+ $("#copyEpisode").onclick=()=>copyManuscript(e.content||"");
  $("#singleTxt").onclick=()=>downloadText(`${currentProject.title}_${e.number}화.txt`,`${e.number}화. ${e.title}\n\n${e.content}`);
 }
 async function copyManuscript(text){
@@ -206,7 +231,7 @@ async function copyManuscript(text){
   await navigator.clipboard.writeText(text);toast("원고 전체를 복사했어요.");return;
  }catch{}
  const editor=$("#editor");
- try{editor.focus();editor.select();editor.setSelectionRange(0,editor.value.length);if(document.execCommand("copy")){toast("원고 전체를 복사했어요.");return}}catch{}
+ try{editor.focus();const range=document.createRange();range.selectNodeContents(editor);const sel=window.getSelection();sel.removeAllRanges();sel.addRange(range);if(document.execCommand("copy")){toast("원고 전체를 복사했어요.");return}}catch{}
  modal(`<div class="modal-head"><h2>원고 복사</h2><button id="closeCopy">닫기</button></div><p class="muted">아래 원고를 전체 선택한 뒤 복사해 주세요.</p><textarea id="copyFallback" class="copy-fallback" readonly></textarea><div class="toolbar"><button id="selectCopy">전체 선택</button></div>`);
  $("#copyFallback").value=text;$("#closeCopy").onclick=closeModal;
  $("#selectCopy").onclick=()=>{const t=$("#copyFallback");t.focus();t.select();t.setSelectionRange(0,t.value.length)};
