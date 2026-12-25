@@ -1,0 +1,115 @@
+const DB_NAME="novel-archive-db", DB_VERSION=1, STORE="projects";
+let db, currentProject=null, currentEpisode=null, selected=new Set(), saveTimer=null, homeQuery="";
+const WRITING_DEFAULTS={font:"serif",size:"normal"};
+let writingPrefs={...WRITING_DEFAULTS,...(()=>{try{return JSON.parse(localStorage.getItem("novel-archive-writing-prefs")||"{}")}catch{return {}}})()};
+function writingFont(){return writingPrefs.font==="sans"?' -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif':'ui-serif,"Batang","바탕",serif'}
+function writingSize(){return ({small:"14px",normal:"16px",large:"19px"})[writingPrefs.size]||"16px"}
+function applyWritingPrefs(){document.documentElement.style.setProperty("--writing-font",writingFont());document.documentElement.style.setProperty("--writing-size",writingSize())}
+function saveWritingPrefs(){localStorage.setItem("novel-archive-writing-prefs",JSON.stringify(writingPrefs));applyWritingPrefs()}
+const $=s=>document.querySelector(s);
+function openDB(){return new Promise((resolve,reject)=>{const r=indexedDB.open(DB_NAME,DB_VERSION);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains(STORE))r.result.createObjectStore(STORE,{keyPath:"id"})};r.onsuccess=()=>{db=r.result;resolve()};r.onerror=()=>reject(r.error)})}
+function allProjects(){return new Promise((res,rej)=>{const r=db.transaction(STORE).objectStore(STORE).getAll();r.onsuccess=()=>res(r.result.sort((a,b)=>(b.updated||0)-(a.updated||0)));r.onerror=()=>rej(r.error)})}
+function put(p){return new Promise((res,rej)=>{const tx=db.transaction(STORE,"readwrite");tx.oncomplete=()=>res();tx.onerror=()=>rej(tx.error);tx.onabort=()=>rej(tx.error||Error("저장 중단"));tx.objectStore(STORE).put(p)})}
+function uid(){return crypto.randomUUID?crypto.randomUUID():Date.now()+"-"+Math.random().toString(16).slice(2)}
+function esc(s=""){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function toast(s){const t=$("#toast");t.textContent=s;t.classList.remove("hidden");setTimeout(()=>t.classList.add("hidden"),2300)}
+function fmt(n){return new Intl.NumberFormat("ko-KR").format(n||0)}
+function activeEpisodes(p){return (p.episodes||[]).filter(e=>!e.deletedAt).sort((a,b)=>(a.order??a.number)-(b.order??b.number))}
+function persist(){clearTimeout(saveTimer);if(!currentProject)return;currentProject.updated=Date.now();put(currentProject).then(()=>{const st=$("#saveStatus");if(st)st.textContent="저장됨"}).catch(()=>toast("저장에 실패했어요."))}
+function scheduleSave(){const st=$("#saveStatus");if(st)st.textContent="저장 중…";clearTimeout(saveTimer);saveTimer=setTimeout(persist,350)}
+function modal(html){$("#modalCard").innerHTML=html;$("#modal").classList.remove("hidden")}
+function closeModal(){$("#modal").classList.add("hidden")}
+$("#modal").addEventListener("click",e=>{if(e.target===$("#modal"))closeModal()});
+function fileToData(f){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(f)})}
+function renderHome(focusPos=null){
+ clearTimeout(saveTimer);currentProject=null;currentEpisode=null;
+ allProjects().then(ps=>{
+  const live=ps.filter(p=>!p.deletedAt);
+  const q=homeQuery.trim().toLocaleLowerCase();
+  const shown=live.filter(p=>!q||[p.title,p.genre,p.description,...activeEpisodes(p).map(e=>e.title)].join(" ").toLocaleLowerCase().includes(q));
+  $("#app").innerHTML=`<section class="home-head"><div><div class="eyebrow">YOUR WRITING SPACE</div><h1>내 작품</h1><p class="muted">이야기를 모으고, 차곡차곡 기록하는 나만의 서재.</p></div><button class="primary" id="newProject">＋ 새 작품</button></section>
+  <div class="searchbar"><span>⌕</span><input id="homeSearch" type="text" placeholder="작품명, 장르, 회차 제목 검색" value="${esc(homeQuery)}"><button class="ghost" id="clearSearch" aria-label="검색 지우기">×</button></div>
+  <div class="section-line"><strong>${q?"검색 결과":"작품 서재"}</strong><span class="muted">${shown.length}개 작품</span></div>
+  <div class="grid">${shown.map(p=>`<article class="book" data-open="${p.id}"><div class="cover">${p.cover?`<img src="${p.cover}" alt="">`:`<span>✦</span>`}<span class="cover-shade"></span></div><div class="book-info"><div class="book-title">${esc(p.title)}</div><div class="muted">${activeEpisodes(p).length}화 · ${esc(p.genre||"장르 미지정")}</div></div></article>`).join("")}</div>
+  ${shown.length?"":`<div class="empty">${q?"검색 결과가 없어요. 다른 검색어를 입력해 보세요.":"아직 등록된 작품이 없어요. 첫 작품을 만들어 보세요."}</div>`}
+  <div class="panel backup-note"><div class="row between"><strong>원고 안전하게 보관하기</strong><span class="status">기기 내부 저장</span></div><p class="muted">원고는 현재 기기의 브라우저에 저장됩니다. 다른 기기에서 이어 쓰려면 백업 파일을 내보내고 해당 기기에서 복원하세요.</p><button id="homeBackup">전체 백업 만들기</button></div>`;
+  $("#newProject").onclick=()=>newProjectModal();
+  if(focusPos!==null){const inp=$("#homeSearch");inp.focus();inp.setSelectionRange(focusPos,focusPos)}
+  $("#homeSearch").oninput=e=>{homeQuery=e.target.value;renderHome(e.target.selectionStart)};
+  $("#clearSearch").onclick=()=>{homeQuery="";renderHome()};
+  $("#homeBackup").onclick=backupAll;
+  document.querySelectorAll("[data-open]").forEach(x=>x.onclick=()=>openProject(x.dataset.open));
+ });
+}
+function newProjectModal(){modal(`<div class="modal-head"><div><div class="eyebrow">NEW PROJECT</div><h2>새 작품 만들기</h2></div><button class="icon-btn" id="cancelModal">×</button></div><label>작품 제목</label><input id="pTitle" type="text" placeholder="작품 제목을 입력하세요"><label>장르</label><input id="pGenre" type="text" placeholder="예: 로맨스 판타지"><label>작품 소개</label><textarea id="pDesc" rows="3" placeholder="작품에 대한 간단한 소개"></textarea><label>표지 이미지</label><input id="pCover" type="file" accept="image/*"><div class="toolbar end"><button id="cancelModal2">취소</button><button class="primary" id="createProject">작품 만들기</button></div>`);
+ $("#cancelModal").onclick=$("#cancelModal2").onclick=closeModal;
+ $("#createProject").onclick=async()=>{const title=$("#pTitle").value.trim();if(!title){toast("작품 제목을 입력해 주세요.");return}const f=$("#pCover").files[0];const cover=f?await fileToData(f):null;const p={id:uid(),title,genre:$("#pGenre").value.trim(),description:$("#pDesc").value,cover,episodes:[],created:Date.now(),updated:Date.now()};await put(p);closeModal();openProject(p.id)};
+}
+async function openProject(id){const ps=await allProjects();currentProject=ps.find(p=>p.id===id&&!p.deletedAt);if(!currentProject)return;selected.clear();renderProject()}
+function renderProject(){
+ const p=currentProject, eps=activeEpisodes(p);
+ $("#app").innerHTML=`<button class="back" id="homeBack">← 내 작품</button>
+ <div class="project-hero">${p.cover?`<img class="cover-small" src="${p.cover}" alt="">`:`<div class="cover-small cover">✦</div>`}<div class="grow"><div class="eyebrow">${esc(p.genre||"MY NOVEL")}</div><h1>${esc(p.title)}</h1><div class="muted">${esc(p.description||"작품 소개를 추가해 보세요.")}</div></div><button class="icon-btn" id="editProject" title="작품 정보 수정">···</button></div>
+ <div class="toolbar"><button class="primary" id="addEpisode">＋ 회차 추가</button><button id="exportAll">전체 TXT 내보내기</button><button id="exportSelected">선택 회차 TXT</button></div>
+ <div class="section-line"><strong>회차 목록</strong><span class="muted">${eps.length}화 · 드래그하여 순서 변경</span></div>
+ <div class="panel episode-list" id="episodeList">${eps.map(e=>`<div class="episode" draggable="true" data-row="${e.id}"><span class="drag-handle" title="드래그하여 순서 변경">⠿</span><div class="order-buttons"><button class="order-btn" data-up="${e.id}" aria-label="위로">↑</button><button class="order-btn" data-down="${e.id}" aria-label="아래로">↓</button></div><input type="checkbox" data-select="${e.id}" ${selected.has(e.id)?"checked":""}><div class="ep-main" data-episode="${e.id}"><div class="ep-title">${e.number}화. ${esc(e.title||"제목 없음")}</div><div class="ep-meta">${fmt((e.content||"").length)}자 · ${e.updated?new Date(e.updated).toLocaleDateString("ko-KR"):"미작성"}</div></div><button class="icon-btn" data-menu="${e.id}">···</button></div>`).join("")||`<div class="empty">아직 회차가 없습니다.<br>첫 회차를 추가해 보세요.</div>`}</div>
+ <div class="toolbar between"><div class="row"><button id="selectAll">전체 선택</button><button class="danger" id="deleteSelected">선택 회차 휴지통으로</button></div><span class="muted">${selected.size}개 선택</span></div>`;
+ $("#homeBack").onclick=()=>renderHome();$("#addEpisode").onclick=newEpisode;$("#editProject").onclick=editProjectModal;$("#exportAll").onclick=()=>exportEpisodes(true);$("#exportSelected").onclick=()=>exportEpisodes(false);
+ document.querySelectorAll("[data-select]").forEach(x=>x.onchange=()=>{x.checked?selected.add(x.dataset.select):selected.delete(x.dataset.select);renderProject()});
+ document.querySelectorAll("[data-episode]").forEach(x=>x.onclick=()=>openEpisode(x.dataset.episode));
+ document.querySelectorAll("[data-menu]").forEach(x=>x.onclick=()=>episodeMenu(x.dataset.menu));
+ document.querySelectorAll("[data-up]").forEach(x=>x.onclick=()=>moveEpisode(x.dataset.up,-1));
+ document.querySelectorAll("[data-down]").forEach(x=>x.onclick=()=>moveEpisode(x.dataset.down,1));
+ $("#selectAll").onclick=()=>{eps.forEach(e=>selected.add(e.id));renderProject()};
+ $("#deleteSelected").onclick=()=>{if(!selected.size){toast("삭제할 회차를 선택해 주세요.");return}if(confirm(`선택한 ${selected.size}개 회차를 휴지통으로 이동할까요?`)){p.episodes.forEach(e=>{if(selected.has(e.id))e.deletedAt=Date.now()});selected.clear();persist();renderProject()}};
+ wireDragReorder();
+}
+
+function moveEpisode(id,delta){
+ const eps=activeEpisodes(currentProject),i=eps.findIndex(e=>e.id===id),j=i+delta;
+ if(i<0||j<0||j>=eps.length)return;
+ [eps[i],eps[j]]=[eps[j],eps[i]];
+ eps.forEach((e,k)=>e.order=k+1);
+ persist();renderProject();
+}
+
+function wireDragReorder(){
+ const list=$("#episodeList");if(!list)return;let dragged=null;
+ list.querySelectorAll("[data-row]").forEach(row=>{
+  row.addEventListener("dragstart",e=>{dragged=row;row.classList.add("dragging");e.dataTransfer.effectAllowed="move"});
+  row.addEventListener("dragend",()=>{row.classList.remove("dragging");dragged=null;});
+  row.addEventListener("dragover",e=>{e.preventDefault();if(!dragged||dragged===row)return;const r=row.getBoundingClientRect();const after=e.clientY>r.top+r.height/2;list.insertBefore(dragged,after?row.nextSibling:row)});
+  row.addEventListener("drop",e=>{e.preventDefault();const ids=[...list.querySelectorAll("[data-row]")].map(x=>x.dataset.row);ids.forEach((id,i)=>{const ep=currentProject.episodes.find(x=>x.id===id);ep.order=i+1});persist();toast("회차 순서를 저장했어요.")});
+ });
+}
+function newEpisode(){const next=Math.max(0,...activeEpisodes(currentProject).map(e=>e.number))+1;modal(`<div class="modal-head"><h2>새 회차</h2><button class="icon-btn" id="cancelModal">×</button></div><label>회차 번호</label><input id="eNumber" type="number" min="1" value="${next}"><label>회차 제목</label><input id="eTitle" type="text" placeholder="회차 제목"><div class="toolbar end"><button id="cancelModal2">취소</button><button class="primary" id="createEpisode">작성 시작</button></div>`);$("#cancelModal").onclick=$("#cancelModal2").onclick=closeModal;$("#createEpisode").onclick=()=>{const number=Math.max(1,Number($("#eNumber").value)||next);if(currentProject.episodes.some(e=>!e.deletedAt&&e.number===number)){toast("이미 사용 중인 회차 번호예요.");return}const e={id:uid(),number,order:activeEpisodes(currentProject).length+1,title:$("#eTitle").value.trim(),content:"",created:Date.now(),updated:Date.now()};currentProject.episodes.push(e);persist();closeModal();openEpisode(e.id)}}
+function openEpisode(id){currentEpisode=currentProject.episodes.find(e=>e.id===id&&!e.deletedAt);if(!currentEpisode)return;renderEditor()}
+function renderEditor(){
+ const e=currentEpisode;applyWritingPrefs();$("#app").innerHTML=`<button class="back" id="projectBack">← ${esc(currentProject.title)}</button><div class="editor-top"><div><div class="eyebrow">${e.number}화 · ${esc(currentProject.title)}</div><input id="episodeTitle" type="text" value="${esc(e.title)}" placeholder="회차 제목" class="title-input"></div><span id="saveStatus" class="status">저장됨</span></div><div class="writing-settings"><div class="setting-group"><span class="setting-label">글꼴</span><button class="setting-btn ${writingPrefs.font==="serif"?"active":""}" data-font="serif">명조체</button><button class="setting-btn ${writingPrefs.font==="sans"?"active":""}" data-font="sans">고딕체</button></div><div class="setting-group"><span class="setting-label">크기</span><button class="setting-btn ${writingPrefs.size==="small"?"active":""}" data-size="small">작게</button><button class="setting-btn ${writingPrefs.size==="normal"?"active":""}" data-size="normal">보통</button><button class="setting-btn ${writingPrefs.size==="large"?"active":""}" data-size="large">크게</button></div></div><textarea id="editor" class="editor" placeholder="이곳에 원고를 작성하세요…">${esc(e.content)}</textarea><div class="row between editor-meta"><span class="muted" id="charCount"></span><span class="muted">자동 저장</span></div><div class="toolbar"><button id="readMode">읽기 모드</button><button id="singleTxt">이 회차 TXT</button><button id="prevEpisode">← 이전</button><button id="nextEpisode">다음 →</button></div>`;
+ $("#projectBack").onclick=()=>{persist();renderProject()};
+ document.querySelectorAll("[data-font]").forEach(b=>b.onclick=()=>{writingPrefs.font=b.dataset.font;saveWritingPrefs();renderEditor()});
+ document.querySelectorAll("[data-size]").forEach(b=>b.onclick=()=>{writingPrefs.size=b.dataset.size;saveWritingPrefs();renderEditor()});
+ $("#editor").oninput=()=>{e.content=$("#editor").value;e.updated=Date.now();updateCount();scheduleSave()};
+ $("#episodeTitle").oninput=()=>{e.title=$("#episodeTitle").value;e.updated=Date.now();scheduleSave()};
+ function updateCount(){const v=e.content||"";$("#charCount").textContent=`${fmt(v.length)}자 · 공백 제외 ${fmt(v.replace(/\s/g,"").length)}자`};updateCount();
+ const sorted=activeEpisodes(currentProject),i=sorted.findIndex(x=>x.id===e.id);
+ $("#prevEpisode").disabled=i<=0;$("#nextEpisode").disabled=i>=sorted.length-1;
+ $("#prevEpisode").onclick=()=>{if(i>0){persist();openEpisode(sorted[i-1].id)}};$("#nextEpisode").onclick=()=>{if(i<sorted.length-1){persist();openEpisode(sorted[i+1].id)}};
+ $("#readMode").onclick=()=>{persist();applyWritingPrefs();modal(`<div class="row between"><div><div class="eyebrow">${e.number}화</div><h2>${esc(e.title||"제목 없음")}</h2></div><button id="closeRead" class="icon-btn">×</button></div><article class="reading-view">${esc(e.content)}</article>`);$("#closeRead").onclick=closeModal};
+ $("#singleTxt").onclick=()=>downloadText(`${currentProject.title}_${e.number}화.txt`,`${e.number}화. ${e.title}\n\n${e.content}`);
+}
+function episodeMenu(id){const e=currentProject.episodes.find(x=>x.id===id);modal(`<h2>회차 정보 수정</h2><label>회차 번호</label><input id="renumber" type="number" value="${e.number}"><label>회차 제목</label><input id="rename" type="text" value="${esc(e.title)}"><div class="toolbar end"><button id="cancelModal">취소</button><button class="primary" id="saveEpisodeMeta">저장</button></div>`);$("#cancelModal").onclick=closeModal;$("#saveEpisodeMeta").onclick=()=>{const n=Number($("#renumber").value);if(currentProject.episodes.some(x=>x.id!==id&&!x.deletedAt&&x.number===n)){toast("이미 존재하는 회차 번호예요.");return}e.number=n;e.title=$("#rename").value.trim();e.updated=Date.now();persist();closeModal();renderProject()}}
+function editProjectModal(){const p=currentProject;modal(`<div class="modal-head"><h2>작품 정보 수정</h2><button class="icon-btn" id="cancelModal">×</button></div><label>작품 제목</label><input id="pTitle" type="text" value="${esc(p.title)}"><label>장르</label><input id="pGenre" type="text" value="${esc(p.genre)}"><label>작품 소개</label><textarea id="pDesc" rows="4">${esc(p.description)}</textarea><label>표지 이미지 변경</label><input id="pCover" type="file" accept="image/*"><div class="toolbar between"><button class="danger" id="deleteProject">휴지통으로 이동</button><div class="row"><button id="cancelModal2">취소</button><button class="primary" id="saveProject">저장</button></div></div>`);$("#cancelModal").onclick=$("#cancelModal2").onclick=closeModal;$("#saveProject").onclick=async()=>{p.title=$("#pTitle").value.trim()||p.title;p.genre=$("#pGenre").value.trim();p.description=$("#pDesc").value;const f=$("#pCover").files[0];if(f)p.cover=await fileToData(f);persist();closeModal();renderProject()};$("#deleteProject").onclick=()=>{if(confirm("작품을 휴지통으로 이동할까요?")){p.deletedAt=Date.now();persist();closeModal();renderHome()}}}
+function downloadText(name,text){const blob=new Blob(["\ufeff",text],{type:"text/plain;charset=utf-8"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name.replace(/[\\/:*?"<>|]/g,"_");a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+function exportEpisodes(all){const eps=(all?activeEpisodes(currentProject):activeEpisodes(currentProject).filter(e=>selected.has(e.id))).sort((a,b)=>a.number-b.number);if(!eps.length){toast("내보낼 회차를 선택해 주세요.");return}const text=eps.map(e=>`${e.number}화. ${e.title||""}\n\n${e.content||""}`).join("\n\n━━━━━━━━━━━━━━━━━━━━\n\n");downloadText(`${currentProject.title}_${all?"전체":"선택"}_원고.txt`,text)}
+async function backupAll(){const projects=await allProjects();const payload={format:"novel-archive-backup",version:2,createdAt:new Date().toISOString(),projects};const blob=new Blob([JSON.stringify(payload)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=`novel-archive-backup-${new Date().toISOString().slice(0,10)}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);toast("전체 백업 파일을 만들었어요. 안전한 위치에 보관하세요.")}
+async function showTrash(){const ps=await allProjects(),deletedProjects=ps.filter(p=>p.deletedAt),deletedEpisodes=ps.filter(p=>!p.deletedAt).flatMap(p=>(p.episodes||[]).filter(e=>e.deletedAt).map(e=>({p,e})));modal(`<div class="modal-head"><div><div class="eyebrow">RECYCLE BIN</div><h2>휴지통</h2></div><button class="icon-btn" id="closeTrash">×</button></div><p class="muted">휴지통의 항목은 직접 영구 삭제하기 전까지 보관됩니다.</p><h3>삭제한 작품 (${deletedProjects.length})</h3>${deletedProjects.map(p=>`<div class="trash-row"><div class="grow"><strong>${esc(p.title)}</strong><div class="muted">${p.episodes.length}화 포함</div></div><button data-restore-project="${p.id}">복원</button><button class="danger" data-purge-project="${p.id}">영구 삭제</button></div>`).join("")||`<p class="muted">삭제한 작품이 없습니다.</p>`}<h3>삭제한 회차 (${deletedEpisodes.length})</h3>${deletedEpisodes.map(({p,e})=>`<div class="trash-row"><div class="grow"><strong>${esc(p.title)} · ${e.number}화</strong><div class="muted">${esc(e.title||"제목 없음")}</div></div><button data-restore-episode="${p.id}|${e.id}">복원</button><button class="danger" data-purge-episode="${p.id}|${e.id}">영구 삭제</button></div>`).join("")||`<p class="muted">삭제한 회차가 없습니다.</p>`}`);
+ $("#closeTrash").onclick=closeModal;
+ document.querySelectorAll("[data-restore-project]").forEach(b=>b.onclick=async()=>{const p=ps.find(x=>x.id===b.dataset.restoreProject);delete p.deletedAt;await put(p);showTrash();toast("작품을 복원했어요.")});
+ document.querySelectorAll("[data-purge-project]").forEach(b=>b.onclick=async()=>{if(!confirm("작품과 모든 회차를 영구 삭제할까요?"))return;const tx=db.transaction(STORE,"readwrite");tx.objectStore(STORE).delete(b.dataset.purgeProject);tx.oncomplete=()=>{showTrash();toast("영구 삭제했어요.")}});
+ document.querySelectorAll("[data-restore-episode]").forEach(b=>b.onclick=async()=>{const [pid,eid]=b.dataset.restoreEpisode.split("|"),p=ps.find(x=>x.id===pid),e=p.episodes.find(x=>x.id===eid);delete e.deletedAt;await put(p);showTrash();toast("회차를 복원했어요.")});
+ document.querySelectorAll("[data-purge-episode]").forEach(b=>b.onclick=async()=>{if(!confirm("회차를 영구 삭제할까요?"))return;const [pid,eid]=b.dataset.purgeEpisode.split("|"),p=ps.find(x=>x.id===pid);p.episodes=p.episodes.filter(e=>e.id!==eid);await put(p);showTrash();toast("영구 삭제했어요.")});
+}
+$("#backupBtn").onclick=backupAll;$("#restoreBtn").onclick=()=>$("#restoreFile").click();$("#trashBtn").onclick=showTrash;
+$("#restoreFile").onchange=async ev=>{const f=ev.target.files[0];if(!f)return;try{const data=JSON.parse(await f.text());if(data.format!=="novel-archive-backup"||!Array.isArray(data.projects))throw Error("형식이 올바르지 않습니다.");if(!confirm(`${data.projects.length}개 작품을 복원할까요? 동일한 작품 ID는 덮어씁니다.`))return;for(const p of data.projects){if(!p.id||!Array.isArray(p.episodes))throw Error("백업 데이터가 손상되었습니다.");await put(p)}toast("복원이 완료됐어요.");renderHome()}catch(e){alert("백업 파일을 읽지 못했습니다: "+e.message)}finally{ev.target.value=""}};
+(async()=>{try{applyWritingPrefs();await openDB();if("serviceWorker"in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("./sw.js").catch(()=>{});renderHome()}catch(e){$("#app").innerHTML=`<div class="empty">이 브라우저에서 로컬 데이터베이스를 열 수 없습니다.</div>`}})();
