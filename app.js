@@ -98,43 +98,37 @@ function renderPlans(){
 }
 function planEditor(id){
  const p=currentProject,n=(p.plans||[]).find(x=>x.id===id&&!x.deletedAt);
- let blocks=n?.blocks?structuredClone(n.blocks):[{text:n?.body||""},...(n?.images||[]).flatMap(im=>[{image:im.data,name:im.name},{text:""}])];
- if(!blocks.length)blocks=[{text:""}];
- blocks=blocks.filter((b,i)=>b.image||b.text||!(blocks[i-1]&&!blocks[i-1].image&&!blocks[i-1].text));
- let dirty=false, active=0, loading=false;
+ let body=n?.blocks?n.blocks.filter(b=>!b.image).map(b=>b.text||"").join(""):(n?.body||"");
+ let images=n?.blocks?n.blocks.filter(b=>b.image).map(b=>({data:b.image,name:b.name})):(n?.images||[]).map(im=>({...im}));
+ let dirty=false,loading=false;
  $("#app").innerHTML=`<button class="back" id="planBack">← 작품 구상</button>
  <div class="editor-top"><div><div class="eyebrow">${esc(p.title)} · 작품 구상</div><input id="planTitle" class="title-input" type="text" placeholder="구상 제목" value="${esc(n?.title||"")}"></div></div>
  <label for="planType">분류</label><select id="planType">${Object.entries(PLAN_TYPES).map(([k,v])=>`<option value="${k}" ${(n?.type||"character")===k?"selected":""}>${v}</option>`).join("")}</select>
- <div class="toolbar"><button id="insertImage">커서 위치에 이미지 삽입</button><input id="planFile" class="hidden" type="file" accept="image/*" multiple></div>
- <div id="planBlocks"></div><div class="toolbar"><button class="primary" id="savePlan">저장</button>${n?'<button class="danger" id="deletePlan">휴지통으로</button>':""}</div>`;
- function draw(){
-  $("#planBlocks").innerHTML=blocks.map((v,i)=>v.image?`<figure class="inline-plan-image"><img src="${esc(v.image)}" alt="${esc(v.name||"첨부 이미지")}"><button data-remove="${i}">이미지 제거</button></figure>`:`<textarea class="plan-text" data-block="${i}" rows="5" placeholder="내용을 작성하세요.">${esc(v.text||"")}</textarea>`).join("");
-  document.querySelectorAll("[data-block]").forEach(t=>{t.onfocus=()=>active=Number(t.dataset.block);t.oninput=()=>{blocks[Number(t.dataset.block)].text=t.value;dirty=true}});
-  document.querySelectorAll("[data-remove]").forEach(b=>b.onclick=()=>{blocks.splice(Number(b.dataset.remove),1);dirty=true;active=0;draw()});
+ <label for="planBody">내용</label><textarea id="planBody" class="editor" placeholder="내용을 작성하세요.">${esc(body)}</textarea>
+ <section class="panel"><label for="planFile">이미지 첨부</label><input id="planFile" type="file" accept="image/*" multiple><div id="planPreviews" class="plan-images"></div></section>
+ <div class="toolbar"><button class="primary" id="savePlan">저장</button>${n?'<button class="danger" id="deletePlan">휴지통으로</button>':""}</div>`;
+ function previews(){
+  $("#planPreviews").innerHTML=images.map((im,i)=>`<div class="preview-image"><img src="${esc(im.data)}" alt="${esc(im.name||"첨부 이미지")}"><button data-remove="${i}" aria-label="이미지 제거">×</button></div>`).join("");
+  document.querySelectorAll("[data-remove]").forEach(b=>b.onclick=()=>{images.splice(Number(b.dataset.remove),1);dirty=true;previews()});
  }
- draw();
- $("#planTitle").oninput=$("#planType").onchange=()=>dirty=true;
- $("#insertImage").onclick=()=>$("#planFile").click();
+ previews();
+ $("#planTitle").oninput=$("#planType").onchange=$("#planBody").oninput=()=>dirty=true;
  $("#planFile").onchange=async e=>{
   const files=[...e.target.files];if(!files.length)return;
   loading=true;$("#savePlan").disabled=true;
-  const i=blocks[active]&&!blocks[active].image?active:blocks.findIndex(b=>!b.image);
-  const field=document.querySelector(`[data-block="${i}"]`), pos=field?.selectionStart??(blocks[i]?.text||"").length;
-  try{
-   const imgs=[];for(const f of files)if(f.type.startsWith("image/"))imgs.push({image:await fileToData(f),name:f.name});
-   const t=blocks[i]?.text||"";
-   if(i>=0)blocks.splice(i,1,{text:t.slice(0,pos)},...imgs,{text:t.slice(pos)});
-   else blocks.push(...imgs,{text:""});
-   dirty=true;active=0;draw();
-  }catch{toast("이미지를 읽지 못했어요.")}finally{loading=false;$("#savePlan").disabled=false;$("#planFile").value=""}
+  try{for(const f of files)if(f.type.startsWith("image/")){images.push({data:await fileToData(f),name:f.name});dirty=true}previews()}
+  catch{toast("이미지를 읽지 못했어요.");previews()}
+  finally{loading=false;$("#savePlan").disabled=false;$("#planFile").value=""}
  };
  $("#planBack").onclick=()=>{if(loading)return;if(dirty&&!confirm("저장하지 않은 변경 사항을 버릴까요?"))return;renderProject()};
  $("#savePlan").onclick=async()=>{
   const title=$("#planTitle").value.trim();if(!title){toast("제목을 입력해 주세요.");return}
-  const entry={...(n||{}),id:n?.id||uid(),type:$("#planType").value,title,blocks,body:blocks.filter(b=>!b.image).map(b=>b.text||"").join("\n"),images:blocks.filter(b=>b.image).map(b=>({data:b.image,name:b.name})),updated:Date.now()};
+  const body=$("#planBody").value;
+  const entry={...(n||{}),id:n?.id||uid(),type:$("#planType").value,title,body,images,updated:Date.now()};
+  delete entry.blocks;
   const old=p.plans||[];p.plans=n?old.map(x=>x.id===id?entry:x):[...old,entry];
   $("#savePlan").disabled=true;
-  try{p.updated=Date.now();await put(p);renderProject();toast("구상 자료를 저장했어요.")}catch{p.plans=old;$("#savePlan").disabled=false;toast("저장하지 못했어요. 저장 공간을 확인해 주세요.")}
+  try{p.updated=Date.now();await put(p);renderProject();toast("구상 자료를 저장했어요.")}catch{p.plans=old;$("#savePlan").disabled=false;toast("저장하지 못했어요. 기기 저장 공간을 확인해 주세요.")}
  };
  if(n)$("#deletePlan").onclick=async()=>{if(!confirm("구상 자료를 휴지통으로 이동할까요?"))return;n.deletedAt=Date.now();try{await put(p);renderProject();toast("휴지통으로 이동했어요.")}catch{delete n.deletedAt;toast("저장하지 못했어요.")}};
 }
