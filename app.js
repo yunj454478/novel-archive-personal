@@ -1,5 +1,6 @@
 const DB_NAME="novel-archive-db", DB_VERSION=1, STORE="projects";
-let db, currentProject=null, currentEpisode=null, selected=new Set(), selectionMode=false, saveTimer=null, homeQuery="";
+let db, currentProject=null, currentEpisode=null, selected=new Set(), selectionMode=false, saveTimer=null, homeQuery="", projectTab="episodes";
+let libraryView=(()=>{try{return localStorage.getItem("novel-archive-library-view")==="list"?"list":"grid"}catch{return "grid"}})();
 const WRITING_DEFAULTS={font:"serif",size:"normal",paper:"dark"};
 let writingPrefs={...WRITING_DEFAULTS,...(()=>{try{return JSON.parse(localStorage.getItem("novel-archive-writing-prefs")||"{}")}catch{return {}}})()};
 function writingFont(){return writingPrefs.font==="sans"?'-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif':'"Archive Myeongjo","AppleMyungjo","Batang","바탕",serif'}
@@ -29,10 +30,11 @@ function renderHome(focusPos=null){
   const shown=live.filter(p=>!q||[p.title,p.genre,p.description,...activeEpisodes(p).map(e=>e.title)].join(" ").toLocaleLowerCase().includes(q));
   $("#app").innerHTML=`<section class="home-head"><div><div class="eyebrow">LIBRARY</div><h1>보관함</h1></div><button class="primary" id="newProject"><span class="plus" aria-hidden="true">＋</span>새 작품</button></section>
   <div class="searchbar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><input id="homeSearch" type="text" placeholder="작품명, 장르, 회차 제목 검색" value="${esc(homeQuery)}"><button class="ghost" id="clearSearch" aria-label="검색 지우기">×</button></div>
-  <div class="section-line"><strong>${q?"검색 결과":"전체 작품"}</strong><span class="muted">${shown.length}개 작품</span></div>
-  <div class="grid">${shown.map(p=>`<article class="book" role="button" tabindex="0" data-open="${p.id}"><div class="cover">${p.cover?`<img src="${p.cover}" alt="">`:`<span>✦</span>`}<span class="cover-shade"></span></div><div class="book-info"><div class="book-title">${esc(p.title)}</div><div class="muted">${activeEpisodes(p).length}화 · ${esc(p.genre||"장르 미지정")}</div></div></article>`).join("")}</div>
+  <div class="section-line"><div><strong>${q?"검색 결과":"전체 작품"}</strong><div class="muted">${shown.length}개 작품</div></div><div class="view-switch" role="group" aria-label="보관함 보기 방식"><button data-view="grid" aria-pressed="${libraryView==="grid"}">▦ 보드</button><button data-view="list" aria-pressed="${libraryView==="list"}">☰ 목록</button></div></div>
+  <div class="${libraryView==="list"?"book-list":"grid"}">${shown.map(p=>`<article class="book" role="button" tabindex="0" data-open="${p.id}"><div class="cover">${p.cover?`<img src="${p.cover}" alt="">`:`<span>✦</span>`}<span class="cover-shade"></span></div><div class="book-info"><div class="book-title">${esc(p.title)}</div><div class="muted">${activeEpisodes(p).length}화 · ${esc(p.genre||"장르 미지정")}</div></div></article>`).join("")}</div>
   ${shown.length?"":`<div class="empty">${q?"검색 결과가 없어요. 다른 검색어를 입력해 보세요.":"아직 등록된 작품이 없어요. 첫 작품을 만들어 보세요."}</div>`}
   <div class="library-footer"><button id="homeBackup">전체 백업 만들기</button></div>`;
+  document.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>{libraryView=b.dataset.view;try{localStorage.setItem("novel-archive-library-view",libraryView)}catch{}renderHome()});
   $("#newProject").onclick=()=>newProjectModal();
   if(focusPos!==null){const inp=$("#homeSearch");inp.focus();inp.setSelectionRange(focusPos,focusPos)}
   $("#homeSearch").oninput=e=>{homeQuery=e.target.value;renderHome(e.target.selectionStart)};
@@ -43,21 +45,27 @@ function renderHome(focusPos=null){
 }
 function newProjectModal(){modal(`<div class="modal-head"><div><div class="eyebrow">NEW PROJECT</div><h2>새 작품 만들기</h2></div><button class="icon-btn" id="cancelModal">×</button></div><label>작품 제목</label><input id="pTitle" type="text" placeholder="작품 제목을 입력하세요"><label>장르</label><input id="pGenre" type="text" placeholder="예: 로맨스 판타지"><label>작품 소개</label><textarea id="pDesc" rows="3" placeholder="작품에 대한 간단한 소개"></textarea><label>표지 이미지</label><input id="pCover" type="file" accept="image/*"><div class="toolbar end"><button id="cancelModal2">취소</button><button class="primary" id="createProject">작품 만들기</button></div>`);
  $("#cancelModal").onclick=$("#cancelModal2").onclick=closeModal;
- $("#createProject").onclick=async()=>{const title=$("#pTitle").value.trim();if(!title){toast("작품 제목을 입력해 주세요.");return}const f=$("#pCover").files[0];const cover=f?await fileToData(f):null;const p={id:uid(),title,genre:$("#pGenre").value.trim(),description:$("#pDesc").value,cover,episodes:[],created:Date.now(),updated:Date.now()};await put(p);closeModal();openProject(p.id)};
+ $("#createProject").onclick=async()=>{const title=$("#pTitle").value.trim();if(!title){toast("작품 제목을 입력해 주세요.");return}const f=$("#pCover").files[0];const cover=f?await fileToData(f):null;const p={id:uid(),title,genre:$("#pGenre").value.trim(),description:$("#pDesc").value,cover,episodes:[],plans:[],created:Date.now(),updated:Date.now()};await put(p);closeModal();openProject(p.id)};
 }
-async function openProject(id){const ps=await allProjects();currentProject=ps.find(p=>p.id===id&&!p.deletedAt);if(!currentProject)return;selected.clear();selectionMode=false;renderProject()}
+async function openProject(id){const ps=await allProjects();currentProject=ps.find(p=>p.id===id&&!p.deletedAt);if(!currentProject)return;selected.clear();selectionMode=false;projectTab="episodes";renderProject()}
 function renderProject(){
  const p=currentProject, eps=activeEpisodes(p);
  $("#app").innerHTML=`<button class="back" id="homeBack">← 보관함</button>
  <div class="project-hero">${p.cover?`<img class="hero-backdrop" src="${esc(p.cover)}" alt="" aria-hidden="true"><img class="hero-cover" src="${esc(p.cover)}" alt="작품 표지">`:`<div class="hero-cover hero-placeholder" aria-label="기본 표지">✦</div>`}
- <div class="hero-details"><div class="hero-genre">${esc(p.genre||"MY NOVEL")}</div><h1>${esc(p.title)}</h1>${p.description?`<div class="hero-description">${esc(p.description)}</div>`:""}</div>
+ <div class="hero-details"><div class="hero-genre">${esc(p.genre||"MY NOVEL")}</div><h1>${esc(p.title)}</h1></div>
  <button class="icon-btn" id="editProject" title="작품 정보 수정" aria-label="작품 정보 수정">···</button></div>
- <div class="toolbar"><button class="primary" id="addEpisode">＋ 회차 추가</button><button id="exportAll">전체 TXT 내보내기</button><button id="toggleSelect" aria-pressed="${selectionMode}">${selectionMode?"선택 종료":"선택하기"}</button></div>
+ <section class="panel project-info"><div class="section-line"><strong>작품 정보</strong><button class="ghost" id="infoEdit">수정</button></div><div class="info-label">장르</div><div>${esc(p.genre||"미지정")}</div><div class="info-label">작품 소개</div><div class="info-description">${esc(p.description||"아직 작품 소개가 없습니다.")}</div></section>
+ <div class="project-tabs" role="tablist" aria-label="작품 메뉴"><button role="tab" data-tab="episodes" aria-selected="${projectTab==="episodes"}">회차 목록</button><button role="tab" data-tab="plans" aria-selected="${projectTab==="plans"}">작품 구상</button></div>
+ <div id="tabContent" role="tabpanel"></div>`;
+ $("#homeBack").onclick=()=>renderHome();$("#editProject").onclick=$("#infoEdit").onclick=editProjectModal;
+ document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{projectTab=b.dataset.tab;selectionMode=false;selected.clear();renderProject()});
+ if(projectTab==="plans"){renderPlans();return}
+ $("#tabContent").innerHTML=`<div class="toolbar"><button class="primary" id="addEpisode">＋ 회차 추가</button><button id="exportAll">전체 TXT 내보내기</button><button id="toggleSelect" aria-pressed="${selectionMode}">${selectionMode?"선택 종료":"선택하기"}</button></div>
  <div class="section-line"><strong>회차 목록</strong><span class="muted">${eps.length}화</span></div>
  <p class="muted">⠿ 손잡이를 끌거나 위·아래 버튼으로 순서를 바꿀 수 있어요.</p>
  <div class="panel episode-list" id="episodeList">${eps.map(e=>`<div class="episode" data-row="${e.id}"><button class="drag-handle" aria-label="회차 순서 끌어서 변경" title="끌어서 순서 변경">⠿</button><div class="order-buttons"><button class="order-btn" data-up="${e.id}" aria-label="위로">↑</button><button class="order-btn" data-down="${e.id}" aria-label="아래로">↓</button></div>${selectionMode?`<input type="checkbox" aria-label="${e.number}화 선택" data-select="${e.id}" ${selected.has(e.id)?"checked":""}>`:""}<div class="ep-main" data-episode="${e.id}"><div class="ep-title">${e.number}화. ${esc(e.title||"제목 없음")}</div><div class="ep-meta">${fmt((e.content||"").length)}자 · ${e.updated?new Date(e.updated).toLocaleDateString("ko-KR"):"미작성"}</div></div><button class="icon-btn" data-menu="${e.id}" aria-label="회차 정보 수정">···</button></div>`).join("")||`<div class="empty">아직 회차가 없습니다.<br>첫 회차를 추가해 보세요.</div>`}</div>
  ${selectionMode?`<div class="toolbar"><button id="selectAll">전체 선택</button><button id="exportSelected">선택 TXT</button><button class="danger" id="deleteSelected">선택 회차 휴지통으로</button><span class="muted" id="selectionCount">${selected.size}개 선택</span></div>`:""}`;
- $("#homeBack").onclick=()=>renderHome();$("#addEpisode").onclick=newEpisode;$("#editProject").onclick=editProjectModal;$("#exportAll").onclick=()=>exportEpisodes(true);
+ $("#addEpisode").onclick=newEpisode;$("#exportAll").onclick=()=>exportEpisodes(true);
  $("#toggleSelect").onclick=()=>{selectionMode=!selectionMode;selected.clear();renderProject()};
  const updateSelection=()=>{const count=$("#selectionCount");if(count)count.textContent=selected.size+"개 선택";for(const id of ["#exportSelected","#deleteSelected"]){const b=$(id);if(b)b.disabled=!selected.size}};
  const toggleEpisode=id=>{selected.has(id)?selected.delete(id):selected.add(id);const box=document.querySelector(`[data-select="${id}"]`);if(box)box.checked=selected.has(id);updateSelection()};
@@ -75,6 +83,59 @@ function renderProject(){
  wireDragReorder();
 }
 
+function activePlans(p){return (p.plans||[]).filter(n=>!n.deletedAt).sort((a,b)=>(b.updated||0)-(a.updated||0))}
+const PLAN_TYPES={character:"등장인물",world:"세계관",plot:"줄거리",other:"기타"};
+function renderPlans(){
+ const notes=activePlans(currentProject);
+ $("#tabContent").innerHTML=`<div class="toolbar"><button class="primary" id="addPlan">＋ 구상 추가</button></div>
+ <div class="section-line"><strong>작품 구상</strong><span class="muted">${notes.length}개 자료</span></div>
+ <p class="muted">등장인물과 세계관을 글과 이미지로 정리해 보세요.</p>
+ <div class="plan-list">${notes.map(n=>`<article class="plan-card"><div class="plan-heading"><span class="plan-tag">${esc(PLAN_TYPES[n.type]||"기타")}</span><button class="ghost" data-edit-plan="${esc(n.id)}">수정</button></div>
+ <h3>${esc(n.title||"제목 없음")}</h3>${n.body?`<div class="plan-body">${esc(n.body)}</div>`:""}
+ <div class="plan-images">${(n.images||[]).map((im,i)=>`<button class="plan-image" data-image-plan="${esc(n.id)}" data-image-index="${i}" aria-label="첨부 이미지 크게 보기"><img src="${esc(im.data)}" alt="${esc(im.name||"첨부 이미지")}"></button>`).join("")}</div>
+ <div class="muted">${n.updated?new Date(n.updated).toLocaleDateString("ko-KR"):""}</div></article>`).join("")||'<div class="empty">아직 구상 자료가 없어요.<br>첫 자료를 추가해 보세요.</div>'}</div>`;
+ $("#addPlan").onclick=()=>planModal();
+ document.querySelectorAll("[data-edit-plan]").forEach(b=>b.onclick=()=>planModal(b.dataset.editPlan));
+ document.querySelectorAll("[data-image-plan]").forEach(b=>b.onclick=()=>{
+  const n=currentProject.plans.find(x=>x.id===b.dataset.imagePlan),im=n?.images?.[Number(b.dataset.imageIndex)];if(!im)return;
+  modal(`<div class="modal-head"><h2>첨부 이미지</h2><button id="closeImage">닫기</button></div><img class="full-plan-image" src="${esc(im.data)}" alt="${esc(im.name||"첨부 이미지")}">`);
+  $("#closeImage").onclick=closeModal;
+ });
+}
+function planModal(id){
+ const p=currentProject,n=(p.plans||[]).find(x=>x.id===id&&!x.deletedAt);
+ let images=(n?.images||[]).map(x=>({...x})),loading=false;
+ modal(`<div class="modal-head"><h2>${n?"구상 수정":"구상 추가"}</h2><button id="closePlan">닫기</button></div>
+ <label for="planType">분류</label><select id="planType">${Object.entries(PLAN_TYPES).map(([k,v])=>`<option value="${k}" ${(n?.type||"character")===k?"selected":""}>${v}</option>`).join("")}</select>
+ <label for="planTitle">제목</label><input id="planTitle" type="text" value="${esc(n?.title||"")}" placeholder="예: 주인공 프로필">
+ <label for="planBody">내용</label><textarea id="planBody" rows="7" placeholder="설정과 메모를 자유롭게 작성하세요.">${esc(n?.body||"")}</textarea>
+ <label for="planFiles">이미지 첨부</label><input id="planFiles" type="file" accept="image/*" multiple>
+ <div id="planPreviews" class="plan-images"></div><div class="toolbar between"><div>${n?'<button class="danger" id="deletePlan">휴지통으로</button>':""}</div><button class="primary" id="savePlan">저장</button></div>`);
+ function previews(){
+  $("#planPreviews").innerHTML=images.map((im,i)=>`<div class="preview-image"><img src="${esc(im.data)}" alt="${esc(im.name||"첨부 이미지")}"><button data-remove-image="${i}" aria-label="이미지 제거">×</button></div>`).join("");
+  document.querySelectorAll("[data-remove-image]").forEach(b=>b.onclick=()=>{images.splice(Number(b.dataset.removeImage),1);previews()});
+ }
+ previews();$("#closePlan").onclick=closeModal;
+ $("#planFiles").onchange=async e=>{
+  const files=[...e.target.files];if(!files.length)return;
+  loading=true;$("#savePlan").disabled=true;$("#planFiles").disabled=true;
+  try{for(const f of files){if(!f.type.startsWith("image/"))continue;images.push({name:f.name,data:await fileToData(f)})}previews()}
+  catch{toast("이미지를 읽지 못했어요.");previews()}
+  finally{loading=false;$("#savePlan").disabled=false;$("#planFiles").disabled=false;$("#planFiles").value=""}
+ };
+ $("#savePlan").onclick=async()=>{
+  if(loading)return;const title=$("#planTitle").value.trim();if(!title){toast("구상 제목을 입력해 주세요.");return}
+  const entry={...(n||{}),id:n?.id||uid(),type:$("#planType").value,title,body:$("#planBody").value,images,updated:Date.now()};
+  const previous=p.plans||[];p.plans=n?previous.map(x=>x.id===id?entry:x):[...previous,entry];
+  $("#savePlan").disabled=true;
+  try{p.updated=Date.now();await put(p);closeModal();renderProject();toast("구상 자료를 저장했어요.")}
+  catch{p.plans=previous;$("#savePlan").disabled=false;toast("저장하지 못했어요. 기기 저장 공간을 확인해 주세요.")}
+ };
+ if(n)$("#deletePlan").onclick=async()=>{
+  if(!confirm("구상 자료를 휴지통으로 이동할까요?"))return;
+  n.deletedAt=Date.now();try{await put(p);closeModal();renderProject();toast("휴지통으로 이동했어요.")}catch{delete n.deletedAt;toast("저장하지 못했어요.")}
+ };
+}
 function moveEpisode(id,delta){
  const eps=activeEpisodes(currentProject),i=eps.findIndex(e=>e.id===id),j=i+delta;
  if(i<0||j<0||j>=eps.length)return;
@@ -161,6 +222,10 @@ function downloadText(name,text){const blob=new Blob(["\ufeff",text],{type:"text
 function exportEpisodes(all){const eps=(all?activeEpisodes(currentProject):activeEpisodes(currentProject).filter(e=>selected.has(e.id))).sort((a,b)=>a.number-b.number);if(!eps.length){toast("내보낼 회차를 선택해 주세요.");return}const text=eps.map(e=>`${e.number}화. ${e.title||""}\n\n${e.content||""}`).join("\n\n━━━━━━━━━━━━━━━━━━━━\n\n");downloadText(`${currentProject.title}_${all?"전체":"선택"}_원고.txt`,text)}
 async function backupAll(){const projects=await allProjects();const payload={format:"novel-archive-backup",version:2,createdAt:new Date().toISOString(),projects};const blob=new Blob([JSON.stringify(payload)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=`novel-archive-backup-${new Date().toISOString().slice(0,10)}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);toast("전체 백업 파일을 만들었어요. 안전한 위치에 보관하세요.")}
 async function showTrash(){const ps=await allProjects(),deletedProjects=ps.filter(p=>p.deletedAt),deletedEpisodes=ps.filter(p=>!p.deletedAt).flatMap(p=>(p.episodes||[]).filter(e=>e.deletedAt).map(e=>({p,e})));modal(`<div class="modal-head"><div><div class="eyebrow">RECYCLE BIN</div><h2>휴지통</h2></div><button class="icon-btn" id="closeTrash">×</button></div><p class="muted">휴지통의 항목은 직접 영구 삭제하기 전까지 보관됩니다.</p><h3>삭제한 작품 (${deletedProjects.length})</h3>${deletedProjects.map(p=>`<div class="trash-row"><div class="grow"><strong>${esc(p.title)}</strong><div class="muted">${p.episodes.length}화 포함</div></div><button data-restore-project="${p.id}">복원</button><button class="danger" data-purge-project="${p.id}">영구 삭제</button></div>`).join("")||`<p class="muted">삭제한 작품이 없습니다.</p>`}<h3>삭제한 회차 (${deletedEpisodes.length})</h3>${deletedEpisodes.map(({p,e})=>`<div class="trash-row"><div class="grow"><strong>${esc(p.title)} · ${e.number}화</strong><div class="muted">${esc(e.title||"제목 없음")}</div></div><button data-restore-episode="${p.id}|${e.id}">복원</button><button class="danger" data-purge-episode="${p.id}|${e.id}">영구 삭제</button></div>`).join("")||`<p class="muted">삭제한 회차가 없습니다.</p>`}`);
+ const deletedPlans=ps.filter(p=>!p.deletedAt).flatMap(p=>(p.plans||[]).filter(n=>n.deletedAt).map(n=>({p,n})));
+ $("#modalCard").insertAdjacentHTML("beforeend",`<h3>삭제한 구상 (${deletedPlans.length})</h3>${deletedPlans.map(({p,n},i)=>`<div class="trash-row"><div class="grow"><strong>${esc(p.title)} · ${esc(n.title)}</strong></div><button data-restore-plan="${i}">복원</button><button class="danger" data-purge-plan="${i}">영구 삭제</button></div>`).join("")||'<p class="muted">삭제한 구상이 없습니다.</p>'}`);
+ document.querySelectorAll("[data-restore-plan]").forEach(b=>b.onclick=async()=>{const {p,n}=deletedPlans[Number(b.dataset.restorePlan)];delete n.deletedAt;await put(p);if(currentProject?.id===p.id)currentProject=p;showTrash();toast("구상을 복원했어요.")});
+ document.querySelectorAll("[data-purge-plan]").forEach(b=>b.onclick=async()=>{if(!confirm("구상 자료를 영구 삭제할까요?"))return;const {p,n}=deletedPlans[Number(b.dataset.purgePlan)];p.plans=p.plans.filter(x=>x.id!==n.id);await put(p);if(currentProject?.id===p.id)currentProject=p;showTrash();toast("영구 삭제했어요.")});
  $("#closeTrash").onclick=closeModal;
  document.querySelectorAll("[data-restore-project]").forEach(b=>b.onclick=async()=>{const p=ps.find(x=>x.id===b.dataset.restoreProject);delete p.deletedAt;await put(p);showTrash();toast("작품을 복원했어요.")});
  document.querySelectorAll("[data-purge-project]").forEach(b=>b.onclick=async()=>{if(!confirm("작품과 모든 회차를 영구 삭제할까요?"))return;const tx=db.transaction(STORE,"readwrite");tx.objectStore(STORE).delete(b.dataset.purgeProject);tx.oncomplete=()=>{showTrash();toast("영구 삭제했어요.")}});
