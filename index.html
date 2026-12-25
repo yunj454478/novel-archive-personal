@@ -88,6 +88,10 @@ h2{font-size:21px;letter-spacing:-.035em;margin:0 0 12px}
 .project-tabs{display:flex;gap:16px;border-bottom:1px solid var(--line);margin:22px 0 8px}
 .project-tabs button{border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;color:var(--muted);font-weight:700;padding:11px 4px}
 .project-tabs button[aria-selected="true"]{color:var(--accent-bright);border-bottom-color:var(--accent)}
+.plan-row{display:flex;align-items:center;justify-content:space-between;width:100%;text-align:left;white-space:normal;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;padding:14px 4px;gap:12px}
+.plan-row:last-child{border-bottom:0}.plan-empty{padding:12px 4px}
+.plan-text{min-height:130px;font-family:var(--writing-font,serif);font-size:var(--writing-size,16px)}
+.inline-plan-image{margin:12px 0;text-align:center}.inline-plan-image img{display:block;max-width:100%;max-height:65vh;margin:0 auto 8px;border-radius:10px}
 .plan-list{display:flex;flex-direction:column;gap:12px}
 .plan-card{border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);padding:16px;min-width:0}
 .plan-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
@@ -155,5 +159,5 @@ textarea{resize:vertical;line-height:1.8}
 <input id="restoreFile" type="file" accept=".json,application/json" class="hidden">
 <div id="modal" class="modal hidden"><div class="modal-card" id="modalCard"></div></div>
 <div id="toast" class="toast hidden"></div>
-<script src="app.js?v=6"></script>
+<script src="app.js?v=9"></script>
 </body></html>
