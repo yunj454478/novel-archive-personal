@@ -3,8 +3,8 @@
   "short_name": "Novel Archive",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#f5f6ef",
-  "theme_color": "#f5f6ef",
+  "background_color": "#0b0b0e",
+  "theme_color": "#0b0b0e",
   "description": "개인용 웹소설 집필 및 보관 앱",
   "icons": [
     {
