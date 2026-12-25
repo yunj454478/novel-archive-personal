@@ -11,6 +11,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <title>Novel Archive</title>
 <style>
+@font-face{font-family:"Archive Myeongjo";src:url("./noto-serif-kr-regular.woff2") format("woff2");font-style:normal;font-weight:400;font-display:swap}
 :root{--bg:#f5f6ef;--paper:#fffef9;--ink:#29332d;--muted:#7d897f;--line:#e1e8df;--accent:#668f78;--accent2:#e7f0e8;--danger:#a64d45}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
 button,input,textarea,select{font:inherit}button{cursor:pointer;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:12px;padding:10px 13px}
@@ -39,7 +40,11 @@ label{display:block;font-size:13px;color:var(--muted);margin:12px 0 6px}textarea
 .project-hero{margin:16px 0}.project-hero h1{margin:5px 0}.modal-head{margin-bottom:12px}
 .searchbar{display:flex;align-items:center;gap:8px}.searchbar input{flex:1;min-width:0;border:1px solid var(--line);border-radius:12px;padding:11px}
 .toolbar.end{justify-content:flex-end}.icon-btn,.order-btn{padding:7px 10px}.order-buttons{display:flex;flex-direction:column;gap:3px}.order-btn{font-size:11px;padding:2px 7px}
-.drag-handle{cursor:grab;color:var(--muted)}.dragging{opacity:.5}.trash-row{display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
+.drag-handle{cursor:grab;color:var(--muted);touch-action:none;user-select:none;-webkit-user-select:none;min-width:40px;min-height:44px;padding:6px;border:0;background:transparent;font-size:22px}
+.drag-handle:active{cursor:grabbing}.episode.dragging{opacity:.65;background:var(--accent2)}
+.episode input[type=checkbox]{flex:none;min-width:20px;min-height:20px}
+.copy-fallback{min-height:35vh;font-family:var(--writing-font,serif);font-size:16px}
+.dragging{opacity:.5}.trash-row{display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
 .backup-note{margin-top:24px}.editor-meta{margin-top:8px}button:disabled{opacity:.45;cursor:default}
 @media(max-width:480px){header{padding-left:12px;padding-right:12px}header button{padding:8px}.brand{font-size:12px}}
 @media(min-width:700px){.modal{align-items:center}.modal-card{border-radius:20px}.wrap{padding-top:32px}}
@@ -51,5 +56,5 @@ label{display:block;font-size:13px;color:var(--muted);margin:12px 0 6px}textarea
 <input id="restoreFile" type="file" accept=".json,application/json" class="hidden">
 <div id="modal" class="modal hidden"><div class="modal-card" id="modalCard"></div></div>
 <div id="toast" class="toast hidden"></div>
-<script src="app.js"></script>
+<script src="app.js?v=4"></script>
 </body></html>
