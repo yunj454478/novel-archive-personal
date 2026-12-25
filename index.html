@@ -85,6 +85,13 @@ h2{font-size:21px;letter-spacing:-.035em;margin:0 0 12px}
 .info-label{color:var(--muted);font-size:12px;margin:10px 0 3px}
 .info-description,.plan-body{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7}
 .info-description{font-size:14px}
+.description-details summary{list-style:none;cursor:pointer}
+.description-details summary::-webkit-details-marker{display:none}
+.description-details:not([open]) .info-description{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.more-label{display:block;color:var(--accent-bright);font-size:13px;margin-top:6px}
+.more-label:after{content:"더보기"}
+.description-details[open] .more-label:after{content:"접기"}
+.plan-add{width:34px;height:34px;padding:0;border-radius:50%;color:var(--accent-bright);font-size:20px;line-height:1}
 .project-tabs{display:flex;gap:16px;border-bottom:1px solid var(--line);margin:22px 0 8px}
 .project-tabs button{border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;color:var(--muted);font-weight:700;padding:11px 4px}
 .project-tabs button[aria-selected="true"]{color:var(--accent-bright);border-bottom-color:var(--accent)}
@@ -159,5 +166,5 @@ textarea{resize:vertical;line-height:1.8}
 <input id="restoreFile" type="file" accept=".json,application/json" class="hidden">
 <div id="modal" class="modal hidden"><div class="modal-card" id="modalCard"></div></div>
 <div id="toast" class="toast hidden"></div>
-<script src="app.js?v=11"></script>
+<script src="app.js?v=12"></script>
 </body></html>

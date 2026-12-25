@@ -54,7 +54,7 @@ function renderProject(){
  <div class="project-hero">${p.cover?`<img class="hero-backdrop" src="${esc(p.cover)}" alt="" aria-hidden="true"><img class="hero-cover" src="${esc(p.cover)}" alt="작품 표지">`:`<div class="hero-cover hero-placeholder" aria-label="기본 표지">✦</div>`}
  <div class="hero-details"><div class="hero-genre">${esc(p.genre||"MY NOVEL")}</div><h1>${esc(p.title)}</h1></div>
  <button class="icon-btn" id="editProject" title="작품 정보 수정" aria-label="작품 정보 수정">···</button></div>
- <section class="panel project-info"><div class="section-line"><strong>작품 정보</strong><button class="ghost" id="infoEdit">수정</button></div><div class="info-label">장르</div><div>${esc(p.genre||"미지정")}</div><div class="info-label">작품 소개</div><div class="info-description">${esc(p.description||"아직 작품 소개가 없습니다.")}</div></section>
+ <section class="panel project-info"><div class="section-line"><strong>작품 정보</strong><button class="ghost" id="infoEdit">수정</button></div><div class="info-label">장르</div><div>${esc(p.genre||"미지정")}</div><div class="info-label">작품 소개</div>${(p.description||"").length>160||(p.description||"").split("\n").length>4 ? `<details class="description-details"><summary><span class="info-description">${esc(p.description)}</span><span class="more-label"></span></summary></details>` : `<div class="info-description">${esc(p.description||"아직 작품 소개가 없습니다.")}</div>`}</section>
  <div class="project-tabs" role="tablist" aria-label="작품 메뉴"><button role="tab" data-tab="episodes" aria-selected="${projectTab==="episodes"}">회차 목록</button><button role="tab" data-tab="plans" aria-selected="${projectTab==="plans"}">작품 구상</button></div>
  <div id="tabContent" role="tabpanel"></div>`;
  $("#homeBack").onclick=()=>renderHome();$("#editProject").onclick=$("#infoEdit").onclick=editProjectModal;
@@ -87,23 +87,23 @@ function activePlans(p){return (p.plans||[]).filter(n=>!n.deletedAt).sort((a,b)=
 const PLAN_TYPES={character:"등장인물",world:"세계관",plot:"줄거리",other:"기타"};
 function renderPlans(){
  const notes=activePlans(currentProject);
- $("#tabContent").innerHTML=`<div class="toolbar"><button class="primary" id="addPlan">＋ 구상 추가</button></div>
+ $("#tabContent").innerHTML=`
  ${Object.entries(PLAN_TYPES).map(([type,label])=>{
  const group=notes.filter(n=>(PLAN_TYPES[n.type]?n.type:"other")===type);
- return `<section class="plan-group"><div class="section-line"><strong>${label}</strong><span class="muted">${group.length}개</span></div>
+ return `<section class="plan-group"><div class="section-line"><strong>${label}</strong><div class="row"><span class="muted">${group.length}개</span><button class="plan-add" data-add-type="${type}" aria-label="${label} 추가">＋</button></div></div>
  <div class="panel episode-list">${group.map(n=>`<button class="plan-row" data-open-plan="${esc(n.id)}"><span>${esc(n.title||"제목 없음")}</span><span class="muted">›</span></button>`).join("")||'<div class="muted plan-empty">아직 자료가 없습니다.</div>'}</div></section>`;
  }).join("")}`;
- $("#addPlan").onclick=()=>planEditor();
+ document.querySelectorAll("[data-add-type]").forEach(b=>b.onclick=()=>planEditor(undefined,b.dataset.addType));
  document.querySelectorAll("[data-open-plan]").forEach(b=>b.onclick=()=>planEditor(b.dataset.openPlan));
 }
-function planEditor(id){
+function planEditor(id,defaultType="character"){
  const p=currentProject,n=(p.plans||[]).find(x=>x.id===id&&!x.deletedAt);
  let body=n?.blocks?n.blocks.filter(b=>!b.image).map(b=>b.text||"").join(""):(n?.body||"");
  let images=n?.blocks?n.blocks.filter(b=>b.image).map(b=>({data:b.image,name:b.name})):(n?.images||[]).map(im=>({...im}));
  let dirty=false,loading=false;
  $("#app").innerHTML=`<button class="back" id="planBack">← 작품 구상</button>
  <div class="editor-top"><div><div class="eyebrow">${esc(p.title)} · 작품 구상</div><input id="planTitle" class="title-input" type="text" placeholder="구상 제목" value="${esc(n?.title||"")}"></div></div>
- <label for="planType">분류</label><select id="planType">${Object.entries(PLAN_TYPES).map(([k,v])=>`<option value="${k}" ${(n?.type||"character")===k?"selected":""}>${v}</option>`).join("")}</select>
+ <label for="planType">분류</label><select id="planType">${Object.entries(PLAN_TYPES).map(([k,v])=>`<option value="${k}" ${(n?.type||defaultType)===k?"selected":""}>${v}</option>`).join("")}</select>
  <label for="planBody">내용</label><textarea id="planBody" class="editor" placeholder="내용을 작성하세요.">${esc(body)}</textarea>
  <section class="panel"><label for="planFile">이미지 첨부</label><input id="planFile" type="file" accept="image/*" multiple><div id="planPreviews" class="plan-images"></div></section>
  <div class="toolbar"><button class="primary" id="savePlan">저장</button>${n?'<button class="danger" id="deletePlan">휴지통으로</button>':""}</div>`;
