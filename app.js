@@ -185,10 +185,24 @@ function renderEditor(){
  if(window.editorHeaderObserver)window.editorHeaderObserver.disconnect();
  window.editorHeaderObserver=new ResizeObserver(headerSize);window.editorHeaderObserver.observe(header);
  if(window.visualViewport){
-  if(window.editorViewportHandler)window.visualViewport.removeEventListener("resize",window.editorViewportHandler);
-  let normalViewportHeight=Math.max(window.innerHeight,window.visualViewport.height);
-  window.editorViewportHandler=()=>{normalViewportHeight=Math.max(normalViewportHeight,window.innerHeight,window.visualViewport.height);document.body.classList.toggle("keyboard-open",normalViewportHeight-window.visualViewport.height>150)};
-  window.visualViewport.addEventListener("resize",window.editorViewportHandler);window.editorViewportHandler();
+  if(window.editorViewportCleanup)window.editorViewportCleanup();
+  const viewport=window.visualViewport;
+  let baseHeight=Math.max(window.innerHeight,viewport.height*viewport.scale);
+  const updateKeyboard=()=>{
+   const focused=document.activeElement;
+   const editing=!!focused&&(focused.matches("input[type=text],textarea,[contenteditable=true]"));
+   const scale=viewport.scale||1;
+   const visibleHeight=viewport.height*scale;
+   if(!editing&&Math.abs(scale-1)<0.05)baseHeight=Math.max(window.innerHeight,visibleHeight);
+   document.body.classList.toggle("keyboard-open",editing&&Math.abs(scale-1)<0.05&&baseHeight-visibleHeight>150);
+  };
+  const afterFocus=()=>requestAnimationFrame(updateKeyboard);
+  const onOrientation=()=>{baseHeight=window.innerHeight;afterFocus()};
+  viewport.addEventListener("resize",updateKeyboard);
+  document.addEventListener("focusin",afterFocus);document.addEventListener("focusout",afterFocus);
+  window.addEventListener("orientationchange",onOrientation);
+  window.editorViewportCleanup=()=>{viewport.removeEventListener("resize",updateKeyboard);document.removeEventListener("focusin",afterFocus);document.removeEventListener("focusout",afterFocus);window.removeEventListener("orientationchange",onOrientation)};
+  updateKeyboard();
  }
  const editor=$("#editor");
  function saveEditor(){e.content=editor.innerText.replace(/\r/g,"");e.contentHTML=manuscriptHTML(editor.innerHTML);e.updated=Date.now();updateCount();scheduleSave()}
@@ -265,7 +279,10 @@ function episodeMenu(id){const e=currentProject.episodes.find(x=>x.id===id);moda
 function editProjectModal(){const p=currentProject;modal(`<div class="modal-head"><h2>작품 정보 수정</h2><button class="icon-btn" id="cancelModal">×</button></div><label>작품 제목</label><input id="pTitle" type="text" value="${esc(p.title)}"><label>장르</label><input id="pGenre" type="text" value="${esc(p.genre)}"><label>작품 소개</label><textarea id="pDesc" rows="4">${esc(p.description)}</textarea><label>표지 이미지 변경</label><input id="pCover" type="file" accept="image/*"><div class="toolbar between"><button class="danger" id="deleteProject">휴지통으로 이동</button><div class="row"><button id="cancelModal2">취소</button><button class="primary" id="saveProject">저장</button></div></div>`);$("#cancelModal").onclick=$("#cancelModal2").onclick=closeModal;$("#saveProject").onclick=async()=>{p.title=$("#pTitle").value.trim()||p.title;p.genre=$("#pGenre").value.trim();p.description=$("#pDesc").value;const f=$("#pCover").files[0];if(f)p.cover=await fileToData(f);persist();closeModal();renderProject()};$("#deleteProject").onclick=()=>{if(confirm("작품을 휴지통으로 이동할까요?")){p.deletedAt=Date.now();persist();closeModal();renderHome()}}}
 function downloadText(name,text){const blob=new Blob(["\ufeff",text],{type:"text/plain;charset=utf-8"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name.replace(/[\\/:*?"<>|]/g,"_");a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
 function exportEpisodes(all){const eps=(all?activeEpisodes(currentProject):activeEpisodes(currentProject).filter(e=>selected.has(e.id))).sort((a,b)=>a.number-b.number);if(!eps.length){toast("내보낼 회차를 선택해 주세요.");return}const text=eps.map(e=>`${e.number}화. ${e.title||""}\n\n${e.content||""}`).join("\n\n━━━━━━━━━━━━━━━━━━━━\n\n");downloadText(`${currentProject.title}_${all?"전체":"선택"}_원고.txt`,text)}
-async function backupAll(){const projects=await allProjects();const payload={format:"novel-archive-backup",version:2,createdAt:new Date().toISOString(),projects};const blob=new Blob([JSON.stringify(payload)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=`novel-archive-backup-${new Date().toISOString().slice(0,10)}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);toast("전체 백업 파일을 만들었어요. 안전한 위치에 보관하세요.")}
+function liveBackupProjects(projects){
+ return projects.filter(p=>!p.deletedAt).map(p=>({...p,episodes:(p.episodes||[]).filter(e=>!e.deletedAt),plans:(p.plans||[]).filter(n=>!n.deletedAt)}));
+}
+async function backupAll(){const projects=liveBackupProjects(await allProjects());const payload={format:"novel-archive-backup",version:2,createdAt:new Date().toISOString(),projects};const blob=new Blob([JSON.stringify(payload)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=`novel-archive-backup-${new Date().toISOString().slice(0,10)}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);toast("전체 백업 파일을 만들었어요. 안전한 위치에 보관하세요.")}
 async function showTrash(){const ps=await allProjects(),deletedProjects=ps.filter(p=>p.deletedAt),deletedEpisodes=ps.filter(p=>!p.deletedAt).flatMap(p=>(p.episodes||[]).filter(e=>e.deletedAt).map(e=>({p,e})));modal(`<div class="modal-head"><div><div class="eyebrow">RECYCLE BIN</div><h2>휴지통</h2></div><button class="icon-btn" id="closeTrash">×</button></div><p class="muted">휴지통의 항목은 직접 영구 삭제하기 전까지 보관됩니다.</p><h3>삭제한 작품 (${deletedProjects.length})</h3>${deletedProjects.map(p=>`<div class="trash-row"><div class="grow"><strong>${esc(p.title)}</strong><div class="muted">${p.episodes.length}화 포함</div></div><button data-restore-project="${p.id}">복원</button><button class="danger" data-purge-project="${p.id}">영구 삭제</button></div>`).join("")||`<p class="muted">삭제한 작품이 없습니다.</p>`}<h3>삭제한 회차 (${deletedEpisodes.length})</h3>${deletedEpisodes.map(({p,e})=>`<div class="trash-row"><div class="grow"><strong>${esc(p.title)} · ${e.number}화</strong><div class="muted">${esc(e.title||"제목 없음")}</div></div><button data-restore-episode="${p.id}|${e.id}">복원</button><button class="danger" data-purge-episode="${p.id}|${e.id}">영구 삭제</button></div>`).join("")||`<p class="muted">삭제한 회차가 없습니다.</p>`}`);
  const deletedPlans=ps.filter(p=>!p.deletedAt).flatMap(p=>(p.plans||[]).filter(n=>n.deletedAt).map(n=>({p,n})));
  $("#modalCard").insertAdjacentHTML("beforeend",`<h3>삭제한 구상 (${deletedPlans.length})</h3>${deletedPlans.map(({p,n},i)=>`<div class="trash-row"><div class="grow"><strong>${esc(p.title)} · ${esc(n.title)}</strong></div><button data-restore-plan="${i}">복원</button><button class="danger" data-purge-plan="${i}">영구 삭제</button></div>`).join("")||'<p class="muted">삭제한 구상이 없습니다.</p>'}`);
@@ -278,5 +295,17 @@ async function showTrash(){const ps=await allProjects(),deletedProjects=ps.filte
  document.querySelectorAll("[data-purge-episode]").forEach(b=>b.onclick=async()=>{if(!confirm("회차를 영구 삭제할까요?"))return;const [pid,eid]=b.dataset.purgeEpisode.split("|"),p=ps.find(x=>x.id===pid);p.episodes=p.episodes.filter(e=>e.id!==eid);await put(p);showTrash();toast("영구 삭제했어요.")});
 }
 $("#backupBtn").onclick=backupAll;$("#restoreBtn").onclick=()=>$("#restoreFile").click();$("#trashBtn").onclick=showTrash;
-$("#restoreFile").onchange=async ev=>{const f=ev.target.files[0];if(!f)return;try{const data=JSON.parse(await f.text());if(data.format!=="novel-archive-backup"||!Array.isArray(data.projects))throw Error("형식이 올바르지 않습니다.");if(!confirm(`${data.projects.length}개 작품을 복원할까요? 동일한 작품 ID는 덮어씁니다.`))return;for(const p of data.projects){if(!p.id||!Array.isArray(p.episodes))throw Error("백업 데이터가 손상되었습니다.");await put(p)}toast("복원이 완료됐어요.");renderHome()}catch(e){alert("백업 파일을 읽지 못했습니다: "+e.message)}finally{ev.target.value=""}};
+$("#restoreFile").onchange=async ev=>{
+ const f=ev.target.files[0];if(!f)return;
+ try{
+  const data=JSON.parse(await f.text());
+  if(data.format!=="novel-archive-backup"||!Array.isArray(data.projects))throw Error("형식이 올바르지 않습니다.");
+  if(data.projects.some(p=>!p||!p.id||!Array.isArray(p.episodes)))throw Error("백업 데이터가 손상되었습니다.");
+  const projects=liveBackupProjects(data.projects);
+  if(!projects.length){toast("복원할 보관함 작품이 없어요.");return}
+  if(!confirm(`보관함 작품 ${projects.length}개를 복원할까요? 동일한 작품 ID의 내용은 덮어씁니다. 휴지통 항목은 건너뜁니다.`))return;
+  for(const p of projects)await put(p);
+  toast("복원이 완료됐어요.");renderHome();
+ }catch(e){alert("백업 파일을 읽지 못했습니다: "+e.message)}finally{ev.target.value=""}
+};
 (async()=>{try{applyWritingPrefs();await openDB();if("serviceWorker"in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("./sw.js").catch(()=>{});renderHome()}catch(e){$("#app").innerHTML=`<div class="empty">이 브라우저에서 로컬 데이터베이스를 열 수 없습니다.</div>`}})();

@@ -139,6 +139,9 @@ textarea{resize:vertical;line-height:1.8}
 [data-tone="muted"]{color:#888888}
 [data-tone="normal"]{color:var(--paper-ink)}
 .editor-topbar{position:sticky;top:var(--header-height,60px);z-index:4;display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:7px 9px}
+ :root[data-paper="light"] .editor-topbar{background:var(--paper-bg);color:var(--paper-ink);border-color:var(--paper-line);border-radius:0 0 8px 8px}
+:root[data-paper="light"] .editor-topbar button{background:#f2eee9;color:var(--paper-ink);border-color:var(--paper-line)}
+:root[data-paper="light"] .editor-topbar button.active{background:#ffe0ef;color:#8c2450;border-color:#d56a99}
 .format-tools{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:10px 0}
 .format-tools button{font-size:13px;padding:7px 11px}
 .gray-a{color:#888;font-weight:700}
@@ -168,6 +171,10 @@ body.modal-open{position:fixed;left:0;right:0;width:100%;overflow:hidden}
 .trash-row{display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
 .toast{position:fixed;bottom:calc(20px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);background:#29252e;color:#fff;border:1px solid var(--line);padding:10px 16px;border-radius:30px;font-size:13px;z-index:20;max-width:90vw;text-align:center}
 .hidden{display:none!important}
+@media(max-width:767px){
+ /* Safari auto-zooms focused text fields smaller than 16px. */
+ input[type=text],input[type=number],textarea,.rich-editor{font-size:max(16px,var(--writing-size,16px))}
+}
 @media(max-width:480px){
  .editor-topbar{gap:4px;padding:5px}
  .format-tools{gap:3px}
@@ -193,5 +200,5 @@ body.modal-open{position:fixed;left:0;right:0;width:100%;overflow:hidden}
 <input id="restoreFile" type="file" accept=".json,application/json" class="hidden">
 <div id="modal" class="modal hidden"><div class="modal-card" id="modalCard"></div></div>
 <div id="toast" class="toast hidden"></div>
-<script src="app.js?v=16"></script>
+<script src="app.js?v=17"></script>
 </body></html>
