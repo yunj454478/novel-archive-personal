@@ -138,14 +138,11 @@ textarea{resize:vertical;line-height:1.8}
 .reading-view{white-space:pre-wrap;overflow-wrap:anywhere;padding:16px;border:1px solid var(--paper-line);border-radius:12px;max-height:65vh;overflow:auto}
 [data-tone="muted"]{color:#888888}
 [data-tone="normal"]{color:var(--paper-ink)}
-.editor-topbar{position:sticky;top:var(--header-height,60px);z-index:4;display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:7px 9px}
- :root[data-paper="light"] .editor-topbar{background:var(--paper-bg);color:var(--paper-ink);border-color:var(--paper-line);border-radius:0 0 8px 8px}
-:root[data-paper="light"] .editor-topbar button{background:#f2eee9;color:var(--paper-ink);border-color:var(--paper-line)}
-:root[data-paper="light"] .editor-topbar button.active{background:#ffe0ef;color:#8c2450;border-color:#d56a99}
-.format-tools{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:10px 0}
-.format-tools button{font-size:13px;padding:7px 11px}
+.editor-topbar{position:sticky;top:var(--header-height,60px);z-index:4;display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:4px 7px}
+.format-tools{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:3px 0}
+.format-tools button{font-size:13px;padding:6px 10px}
 .gray-a{color:#888;font-weight:700}
-.read-button{display:flex;align-items:center;gap:6px;border-left:1px solid var(--line);border-radius:0 9px 9px 0;padding:8px 10px;font-size:13px}
+.read-button{display:flex;align-items:center;gap:6px;border-left:1px solid var(--line);border-radius:0 9px 9px 0;padding:6px 9px;font-size:13px}
 .read-button svg{width:19px;height:19px;flex:none}
 .editor-bottombar{position:fixed;bottom:0;left:0;right:0;z-index:6;display:flex;justify-content:center;gap:8px;background:var(--bg);border-top:1px solid var(--line);padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px))}
 .editing .wrap{padding-bottom:calc(95px + env(safe-area-inset-bottom,0px))}
@@ -200,5 +197,5 @@ body.modal-open{position:fixed;left:0;right:0;width:100%;overflow:hidden}
 <input id="restoreFile" type="file" accept=".json,application/json" class="hidden">
 <div id="modal" class="modal hidden"><div class="modal-card" id="modalCard"></div></div>
 <div id="toast" class="toast hidden"></div>
-<script src="app.js?v=17"></script>
+<script src="app.js?v=18"></script>
 </body></html>
