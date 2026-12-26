@@ -144,8 +144,9 @@ textarea{resize:vertical;line-height:1.8}
 .gray-a{color:#888;font-weight:700}
 .read-button{display:flex;align-items:center;gap:6px;border-left:1px solid var(--line);border-radius:0 9px 9px 0;padding:6px 9px;font-size:13px}
 .read-button svg{width:19px;height:19px;flex:none}
-.editor-bottombar{position:fixed;bottom:0;left:0;right:0;z-index:6;display:flex;justify-content:center;gap:8px;background:var(--bg);border-top:1px solid var(--line);padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px))}
-.editing .wrap{padding-bottom:calc(95px + env(safe-area-inset-bottom,0px))}
+.editor-bottombar{position:fixed;bottom:0;left:0;right:0;z-index:6;display:flex;justify-content:center;gap:8px;background:var(--bg);border-top:1px solid var(--line);padding:4px 10px calc(4px + env(safe-area-inset-bottom,0px))}
+.editor-bottombar button{padding:6px 10px;font-size:13px;border-radius:9px}
+.editing .wrap{padding-bottom:calc(60px + env(safe-area-inset-bottom,0px))}
 .keyboard-open .editor-bottombar{display:none}
 .format-tools button.active{color:var(--accent-bright);border-color:var(--accent)}
 .rich-editor{white-space:pre-wrap;overflow-wrap:anywhere;border:1px solid var(--paper-line);border-radius:11px;outline-color:var(--accent)}
@@ -159,7 +160,15 @@ body.modal-open{position:fixed;left:0;right:0;width:100%;overflow:hidden}
 .reader-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex:none;margin-bottom:12px}
  .reader-actions{display:flex;align-items:center;gap:6px;flex:none}
 .modal-card.reader-expanded{position:fixed;inset:0;width:100%;height:100vh;height:100dvh;max-width:none;max-height:none;border:0;border-radius:0;padding:calc(14px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) calc(14px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
-.reader-expanded .reader-content{border:0;border-radius:0;padding:12px max(4px,calc((100% - 760px)/2))}
+.reader-text{max-width:720px;margin:0 auto}
+.reader-expanded .reader-content{height:100%;border:0;border-radius:0;padding:90px clamp(24px,7vw,84px);overflow-y:auto}
+.modal-card.reader-expanded{display:block;padding:0;overflow:hidden;background:var(--paper-bg)}
+.reader-expanded .reader-head,.reader-expanded .reader-nav{position:absolute;left:0;right:0;z-index:2;margin:0;background:var(--surface);color:var(--ink);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));transition:opacity .18s}
+.reader-expanded .reader-head{top:0;padding-top:calc(10px + env(safe-area-inset-top,0px));padding-bottom:8px}
+.reader-expanded .reader-nav{bottom:0;padding-top:8px;padding-bottom:calc(10px + env(safe-area-inset-bottom,0px))}
+.reader-expanded.reader-bars-hidden .reader-head,.reader-expanded.reader-bars-hidden .reader-nav{opacity:0;visibility:hidden;pointer-events:none}
+.reader-expanded .reader-content{padding-top:calc(90px + env(safe-area-inset-top,0px));padding-bottom:calc(80px + env(safe-area-inset-bottom,0px))}
+:root[data-indent="on"] .rich-editor,:root[data-indent="on"] .reading-view{text-indent:1em}
 .reader-head h2{margin:4px 0;overflow-wrap:anywhere}
 .reader-content{flex:1 1 auto;min-height:0;max-height:none;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .reader-nav{display:flex;align-items:center;justify-content:space-between;gap:8px;flex:none;padding-top:12px}
@@ -170,14 +179,15 @@ body.modal-open{position:fixed;left:0;right:0;width:100%;overflow:hidden}
 .hidden{display:none!important}
 @media(max-width:767px){
  /* Safari auto-zooms focused text fields smaller than 16px. */
- input[type=text],input[type=number],textarea,.rich-editor{font-size:max(16px,var(--writing-size,16px))}
+ input[type=text],input[type=number],textarea{font-size:16px}
+ .rich-editor,.reading-view{font-size:var(--writing-size-mobile,18px)}
 }
 @media(max-width:480px){
  .editor-topbar{gap:4px;padding:5px}
  .format-tools{gap:3px}
  .format-tools button,.read-button{font-size:12px;padding:7px 5px}
  .editor-bottombar{gap:5px}
- .editor-bottombar button{font-size:13px;padding:9px 10px}
+ .editor-bottombar button{font-size:12px;padding:6px 8px}
 
  header{padding-left:12px;padding-right:12px}.brand{font-size:11px;letter-spacing:.045em;gap:6px}.brand-mark{width:24px;height:24px}
  header button.ghost{padding:8px 6px;font-size:12px}
@@ -197,5 +207,5 @@ body.modal-open{position:fixed;left:0;right:0;width:100%;overflow:hidden}
 <input id="restoreFile" type="file" accept=".json,application/json" class="hidden">
 <div id="modal" class="modal hidden"><div class="modal-card" id="modalCard"></div></div>
 <div id="toast" class="toast hidden"></div>
-<script src="app.js?v=18"></script>
+<script src="app.js?v=19"></script>
 </body></html>
