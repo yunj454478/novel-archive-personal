@@ -139,8 +139,17 @@ textarea{resize:vertical;line-height:1.8}
 :root[data-paper="light"] .editor{color-scheme:light}
 :root[data-paper="light"] .editor::placeholder{color:#77717b}
 .reading-view{white-space:pre-wrap;overflow-wrap:anywhere;padding:16px;border:1px solid var(--paper-line);border-radius:12px;max-height:65vh;overflow:auto}
-.format-tools{display:flex;gap:6px;margin:10px 0}
+[data-tone="muted"]{color:#888888}
+[data-tone="normal"]{color:var(--paper-ink)}
+.editor-topbar{position:sticky;top:var(--header-height,60px);z-index:4;display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:7px 9px}
+.format-tools{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:10px 0}
 .format-tools button{font-size:13px;padding:7px 11px}
+.gray-a{color:#888;font-weight:700}
+.read-button{display:flex;align-items:center;gap:6px;border-left:1px solid var(--line);border-radius:0 9px 9px 0;padding:8px 10px;font-size:13px}
+.read-button svg{width:19px;height:19px;flex:none}
+.editor-bottombar{position:fixed;bottom:0;left:0;right:0;z-index:6;display:flex;justify-content:center;gap:8px;background:var(--bg);border-top:1px solid var(--line);padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px))}
+.editing .wrap{padding-bottom:calc(95px + env(safe-area-inset-bottom,0px))}
+.keyboard-open .editor-bottombar{display:none}
 .format-tools button.active{color:var(--accent-bright);border-color:var(--accent)}
 .rich-editor{white-space:pre-wrap;overflow-wrap:anywhere;border:1px solid var(--paper-line);border-radius:11px;outline-color:var(--accent)}
 .rich-editor:empty:before{content:attr(data-placeholder);color:var(--muted);pointer-events:none}
@@ -153,6 +162,12 @@ textarea{resize:vertical;line-height:1.8}
 .toast{position:fixed;bottom:calc(20px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);background:#29252e;color:#fff;border:1px solid var(--line);padding:10px 16px;border-radius:30px;font-size:13px;z-index:20;max-width:90vw;text-align:center}
 .hidden{display:none!important}
 @media(max-width:480px){
+ .editor-topbar{gap:4px;padding:5px}
+ .format-tools{gap:3px}
+ .format-tools button,.read-button{font-size:12px;padding:7px 5px}
+ .editor-bottombar{gap:5px}
+ .editor-bottombar button{font-size:13px;padding:9px 10px}
+
  header{padding-left:12px;padding-right:12px}.brand{font-size:11px;letter-spacing:.045em;gap:6px}.brand-mark{width:24px;height:24px}
  header button.ghost{padding:8px 6px;font-size:12px}
  .wrap{padding-left:15px;padding-right:15px;padding-top:20px}
@@ -171,5 +186,5 @@ textarea{resize:vertical;line-height:1.8}
 <input id="restoreFile" type="file" accept=".json,application/json" class="hidden">
 <div id="modal" class="modal hidden"><div class="modal-card" id="modalCard"></div></div>
 <div id="toast" class="toast hidden"></div>
-<script src="app.js?v=13"></script>
+<script src="app.js?v=14"></script>
 </body></html>
