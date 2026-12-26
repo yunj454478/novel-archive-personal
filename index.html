@@ -168,7 +168,10 @@ body.modal-open{position:fixed;left:0;right:0;width:100%;overflow:hidden}
 .reader-expanded .reader-nav{bottom:0;padding-top:8px;padding-bottom:calc(10px + env(safe-area-inset-bottom,0px))}
 .reader-expanded.reader-bars-hidden .reader-head,.reader-expanded.reader-bars-hidden .reader-nav{opacity:0;visibility:hidden;pointer-events:none}
 .reader-expanded .reader-content{padding-top:calc(90px + env(safe-area-inset-top,0px));padding-bottom:calc(80px + env(safe-area-inset-bottom,0px))}
-:root[data-indent="on"] .rich-editor,:root[data-indent="on"] .reading-view{text-indent:1em}
+/* Enter creates a block; wrapped lines retain the selected line height. */
+.rich-editor > div,.rich-editor > p,.reader-text > div,.reader-text > p{margin:0;padding:0}
+.rich-editor > div,.rich-editor > p,.reader-text > div,.reader-text > p{margin-top:.5em}
+:root[data-indent="on"] .rich-editor,:root[data-indent="on"] .reading-view{text-indent:.5em}
 .reader-head h2{margin:4px 0;overflow-wrap:anywhere}
 .reader-content{flex:1 1 auto;min-height:0;max-height:none;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .reader-nav{display:flex;align-items:center;justify-content:space-between;gap:8px;flex:none;padding-top:12px}
@@ -207,5 +210,5 @@ body.modal-open{position:fixed;left:0;right:0;width:100%;overflow:hidden}
 <input id="restoreFile" type="file" accept=".json,application/json" class="hidden">
 <div id="modal" class="modal hidden"><div class="modal-card" id="modalCard"></div></div>
 <div id="toast" class="toast hidden"></div>
-<script src="app.js?v=19"></script>
+<script src="app.js?v=20"></script>
 </body></html>
