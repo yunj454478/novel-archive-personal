@@ -69,8 +69,8 @@ h2{font-size:21px;letter-spacing:-.035em;margin:0 0 12px}
 .library-footer{display:flex;justify-content:center;margin:28px 0 0}
 .library-footer button{background:transparent;border:0;color:var(--muted);font-size:12px;text-decoration:underline;text-underline-offset:3px;padding:8px}
 .back{border:0;background:transparent;padding:8px 0;color:var(--muted);font-size:14px}
-.project-hero{position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;align-items:center;text-align:center;gap:0;margin:12px 0 18px;padding:28px 16px 23px;border:1px solid var(--line);border-radius:22px;background:radial-gradient(ellipse at 50% 0%,#3b1d31 0%,#17151e 55%,#111116 100%)}
-.hero-backdrop{position:absolute;z-index:-2;inset:-35px;width:calc(100% + 70px);height:calc(100% + 70px);object-fit:cover;filter:blur(35px);opacity:.44;pointer-events:none}
+.project-hero{position:relative;isolation:isolate;overflow:hidden;clip-path:inset(0 round 22px);-webkit-clip-path:inset(0 round 22px);display:flex;flex-direction:column;align-items:center;text-align:center;gap:0;margin:12px 0 18px;padding:28px 16px 23px;border:1px solid var(--line);border-radius:22px;background:radial-gradient(ellipse at 50% 0%,#3b1d31 0%,#17151e 55%,#111116 100%)}
+.hero-backdrop{position:absolute;z-index:-2;inset:0;width:100%;height:100%;object-fit:cover;filter:blur(35px);transform:scale(1.15);opacity:.44;pointer-events:none}
 .project-hero:after{content:"";position:absolute;z-index:-1;inset:0;background:linear-gradient(180deg,#0b0b0e20 0%,#11111645 42%,#111116 100%);pointer-events:none}
 .hero-cover{width:clamp(140px,43vw,210px);aspect-ratio:3/4;border-radius:12px;object-fit:cover;box-shadow:0 16px 38px #0009;border:1px solid #ffffff25;margin:0 auto 18px;display:block}
 .hero-placeholder{display:grid;place-items:center;font-size:42px;color:var(--accent);background:linear-gradient(140deg,#3c2035,#17131f)}
@@ -117,9 +117,6 @@ h2{font-size:21px;letter-spacing:-.035em;margin:0 0 12px}
 .episode{display:flex;align-items:center;gap:9px;border-bottom:1px solid var(--line);padding:11px 0}
 .episode:last-child{border:0}
 .ep-main{flex:1;min-width:0;cursor:pointer}.ep-title{font-weight:650;line-height:1.4;overflow-wrap:anywhere}.ep-meta{font-size:12px;color:var(--muted);margin-top:4px}
-.drag-handle{cursor:grab;color:var(--muted);touch-action:none;user-select:none;-webkit-user-select:none;min-width:36px;min-height:44px;padding:6px;border:0;background:transparent;font-size:22px}
-.episode.dragging{opacity:.65;background:var(--accent-soft)}
-.order-buttons{display:flex;flex-direction:column;gap:3px}.order-btn{font-size:12px;padding:3px 7px;border-radius:7px}
 .episode input[type=checkbox]{width:20px;height:20px;flex:none;accent-color:var(--accent)}
 .icon-btn{padding:7px 10px}
 input[type=text],input[type=number],textarea,select{width:100%;background:var(--raised);border:1px solid var(--line);border-radius:11px;padding:12px;color:var(--ink);outline-color:var(--accent)}
@@ -155,7 +152,14 @@ textarea{resize:vertical;line-height:1.8}
 .rich-editor:empty:before{content:attr(data-placeholder);color:var(--muted);pointer-events:none}
 .editor-meta{margin-top:8px}
 .modal{position:fixed;inset:0;background:#000a;z-index:10;display:flex;align-items:flex-end;justify-content:center}
-.modal-card{background:var(--surface);border:1px solid var(--line);border-radius:20px 20px 0 0;padding:22px;width:100%;max-width:600px;max-height:90vh;overflow:auto;padding-bottom:calc(22px + env(safe-area-inset-bottom,0px))}
+body.modal-open{position:fixed;left:0;right:0;width:100%;overflow:hidden}
+.modal{overscroll-behavior:none}
+.modal-card{overscroll-behavior:contain;background:var(--surface);border:1px solid var(--line);border-radius:20px 20px 0 0;padding:22px;width:100%;max-width:600px;max-height:90vh;overflow:auto;padding-bottom:calc(22px + env(safe-area-inset-bottom,0px))}
+.reader-card{display:flex;flex-direction:column;overflow:hidden;max-height:90vh;max-height:90dvh;min-height:0}
+.reader-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex:none;margin-bottom:12px}
+.reader-head h2{margin:4px 0;overflow-wrap:anywhere}
+.reader-content{flex:1 1 auto;min-height:0;max-height:none;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.reader-nav{display:flex;align-items:center;justify-content:space-between;gap:8px;flex:none;padding-top:12px}
 .modal-head{margin-bottom:12px}.modal-head h2{margin:0}
 .copy-fallback{min-height:35vh}
 .trash-row{display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
@@ -186,5 +190,5 @@ textarea{resize:vertical;line-height:1.8}
 <input id="restoreFile" type="file" accept=".json,application/json" class="hidden">
 <div id="modal" class="modal hidden"><div class="modal-card" id="modalCard"></div></div>
 <div id="toast" class="toast hidden"></div>
-<script src="app.js?v=14"></script>
+<script src="app.js?v=15"></script>
 </body></html>
