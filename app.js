@@ -208,14 +208,15 @@ function renderEditor(){
    const scale=viewport.scale||1;
    const visibleHeight=viewport.height*scale;
    if(!editing&&Math.abs(scale-1)<0.05)baseHeight=Math.max(window.innerHeight,visibleHeight);
-   document.body.classList.toggle("keyboard-open",editing&&Math.abs(scale-1)<0.05&&baseHeight-visibleHeight>150);
+   document.documentElement.style.setProperty("--visual-offset-top",Math.max(0,viewport.offsetTop)+"px");
+   document.body.classList.toggle("keyboard-open",document.body.classList.contains("editing")&&editing&&baseHeight-visibleHeight>120);
   };
   const afterFocus=()=>requestAnimationFrame(updateKeyboard);
   const onOrientation=()=>{baseHeight=window.innerHeight;afterFocus()};
-  viewport.addEventListener("resize",updateKeyboard);
+  viewport.addEventListener("resize",updateKeyboard);viewport.addEventListener("scroll",updateKeyboard);
   document.addEventListener("focusin",afterFocus);document.addEventListener("focusout",afterFocus);
   window.addEventListener("orientationchange",onOrientation);
-  window.editorViewportCleanup=()=>{viewport.removeEventListener("resize",updateKeyboard);document.removeEventListener("focusin",afterFocus);document.removeEventListener("focusout",afterFocus);window.removeEventListener("orientationchange",onOrientation)};
+  window.editorViewportCleanup=()=>{viewport.removeEventListener("resize",updateKeyboard);viewport.removeEventListener("scroll",updateKeyboard);document.removeEventListener("focusin",afterFocus);document.removeEventListener("focusout",afterFocus);window.removeEventListener("orientationchange",onOrientation)};
   updateKeyboard();
  }
  const editor=$("#editor");

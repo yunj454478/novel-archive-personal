@@ -154,6 +154,11 @@ textarea{resize:vertical;line-height:1.8}
 .keyboard-open .editor-bottombar{display:none}
 .format-tools button.active{color:var(--accent-bright);border-color:var(--accent)}
 .rich-editor{white-space:pre-wrap;overflow-wrap:anywhere;border:1px solid var(--paper-line);border-radius:11px;outline-color:var(--accent)}
+ .rich-editor:focus,.editor:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.keyboard-open.editing header{visibility:hidden}
+.keyboard-open.editing .editor-topbar{position:fixed;top:calc(var(--visual-offset-top,0px) + env(safe-area-inset-top,0px));left:max(8px,env(safe-area-inset-left,0px));right:max(8px,env(safe-area-inset-right,0px));z-index:8;box-shadow:0 3px 12px #0005}
+.keyboard-open.editing .rich-editor{margin-top:48px}
+html:has(body.keyboard-open.editing){scroll-padding-top:calc(60px + env(safe-area-inset-top,0px))}
 .rich-editor:empty:before{content:attr(data-placeholder);color:var(--muted);pointer-events:none}
 .editor-meta{margin-top:8px}
 .modal{position:fixed;inset:0;background:#000a;z-index:10;display:flex;align-items:flex-end;justify-content:center}
@@ -196,7 +201,7 @@ body.modal-open{position:fixed;left:0;right:0;width:100%;overflow:hidden}
 @media(max-width:767px){
  /* Safari auto-zooms focused text fields smaller than 16px. */
  input[type=text],input[type=number],textarea{font-size:16px}
- .rich-editor,.reading-view{font-size:var(--writing-size-mobile,18px)}
+ .rich-editor,.reading-view,textarea.editor{font-size:var(--writing-size-mobile,18px)}
 }
 @media(max-width:480px){
  .editor-topbar{gap:4px;padding:5px}
@@ -223,5 +228,5 @@ body.modal-open{position:fixed;left:0;right:0;width:100%;overflow:hidden}
 <input id="restoreFile" type="file" accept=".json,application/json" class="hidden">
 <div id="modal" class="modal hidden"><div class="modal-card" id="modalCard"></div></div>
 <div id="toast" class="toast hidden"></div>
-<script src="app.js?v=21"></script>
+<script src="app.js?v=22"></script>
 </body></html>
