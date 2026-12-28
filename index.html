@@ -108,9 +108,9 @@ h2{font-size:21px;letter-spacing:-.035em;margin:0 0 12px}
 .plan-body{font-size:15px;margin:8px 0 12px}
 .plan-images{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
 .plan-image,.preview-image{position:relative;width:82px;height:100px;border-radius:9px;overflow:hidden}
+.preview-image{width:115px;height:140px}
 .plan-image{padding:0;border:1px solid var(--line)}
 .plan-image img,.preview-image img{width:100%;height:100%;object-fit:cover;display:block}
-.preview-image button{position:absolute;right:2px;top:2px;padding:2px 7px;background:#16161cdd;color:white}
 .full-plan-image{display:block;max-width:100%;max-height:65vh;object-fit:contain;margin:auto}
 .panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin:12px 0}
 .episode-list{padding:4px 12px}
@@ -222,8 +222,6 @@ body.modal-open{position:fixed;left:0;right:0;width:100%;overflow:hidden}
 .image-viewer-head span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .image-viewer-stage{overflow:auto;display:grid;place-items:center;height:min(70dvh,760px);background:#08090b;overscroll-behavior:contain}
 .image-viewer-stage img{display:block;max-width:100%;max-height:100%;object-fit:contain}
-.image-viewer-stage.zoomed{display:block}
-.image-viewer-stage.zoomed img{max-width:none;max-height:none;width:150%;height:auto}
 .preview-image .preview-open{position:static;border:0;padding:0;width:100%;height:100%;border-radius:0;display:block;background:transparent}
 @media(max-width:600px){.image-viewer{width:100vw;height:100dvh;max-height:none;border:0;border-radius:0;display:none}.image-viewer[open]{display:flex;flex-direction:column;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}.image-viewer-stage{flex:1;height:auto;min-height:0}}
 </style>
@@ -236,8 +234,8 @@ body.modal-open{position:fixed;left:0;right:0;width:100%;overflow:hidden}
 <dialog id="imageViewer" class="image-viewer" aria-label="첨부 이미지 확대 보기">
  <div class="image-viewer-head"><span id="imageViewerName"></span><button id="imageViewerClose" aria-label="닫기">×</button></div>
  <div id="imageViewerStage" class="image-viewer-stage"><img id="imageViewerImg" alt=""></div>
- <div class="image-viewer-actions"><button id="imageViewerZoom">확대</button><button id="imageViewerDownload" class="primary">이미지 다운로드</button></div>
+ <div class="image-viewer-actions"><button id="imageViewerDownload" class="primary">다운로드</button><button id="imageViewerDelete" class="danger">삭제</button></div>
 </dialog>
 <div id="toast" class="toast hidden"></div>
-<script src="app.js?v=24"></script>
+<script src="app.js?v=25"></script>
 </body></html>

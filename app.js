@@ -39,15 +39,17 @@ function closeModal(){
 }
 $("#modal").addEventListener("click",e=>{if(e.target===$("#modal"))closeModal()});
 function fileToData(f){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(f)})}
-function openPlanImage(im){
+function openPlanImage(im,onDelete){
  const viewer=$("#imageViewer"),stage=$("#imageViewerStage"),img=$("#imageViewerImg");
  if(!im?.data||!/^data:image\//i.test(im.data)){toast("이미지를 열 수 없어요.");return}
  const previousFocus=document.activeElement;
  $("#imageViewerName").textContent=im.name||"첨부 이미지";
  img.src=im.data;img.alt=im.name||"첨부 이미지";
- stage.classList.remove("zoomed");stage.scrollTo(0,0);$("#imageViewerZoom").textContent="확대";
- $("#imageViewerZoom").onclick=()=>{const zoomed=stage.classList.toggle("zoomed");$("#imageViewerZoom").textContent=zoomed?"화면에 맞추기":"확대";stage.scrollTo(0,0)};
+ stage.scrollTo(0,0);
  $("#imageViewerClose").onclick=()=>viewer.close();
+ $("#imageViewerDelete").onclick=()=>{
+  if(onDelete&&confirm("첨부 이미지를 삭제할까요?")){viewer.close();onDelete()}
+ };
  $("#imageViewerDownload").onclick=()=>{
   try{
    const [header,payload]=im.data.split(",",2),mime=header.match(/^data:([^;,]+)/i)?.[1]||"image/png";
@@ -155,9 +157,11 @@ function planEditor(id,defaultType="character"){
  <section class="panel"><label for="planFile">이미지 첨부</label><input id="planFile" type="file" accept="image/*" multiple><div id="planPreviews" class="plan-images"></div></section>
  <div class="toolbar"><button class="primary" id="savePlan">저장</button>${n?'<button class="danger" id="deletePlan">휴지통으로</button>':""}</div>`;
  function previews(){
-  $("#planPreviews").innerHTML=images.map((im,i)=>`<div class="preview-image"><button class="preview-open" data-view-image="${i}" aria-label="이미지 확대 보기"><img src="${esc(im.data)}" alt="${esc(im.name||"첨부 이미지")}"></button><button data-remove="${i}" aria-label="이미지 제거">×</button></div>`).join("");
-  document.querySelectorAll("[data-view-image]").forEach(b=>b.onclick=()=>openPlanImage(images[Number(b.dataset.viewImage)]));
-  document.querySelectorAll("[data-remove]").forEach(b=>b.onclick=()=>{images.splice(Number(b.dataset.remove),1);dirty=true;previews()});
+  $("#planPreviews").innerHTML=images.map((im,i)=>`<div class="preview-image"><button class="preview-open" data-view-image="${i}" aria-label="이미지 보기"><img src="${esc(im.data)}" alt="${esc(im.name||"첨부 이미지")}"></button></div>`).join("");
+  document.querySelectorAll("[data-view-image]").forEach(b=>b.onclick=()=>{
+   const i=Number(b.dataset.viewImage);
+   openPlanImage(images[i],()=>{images.splice(i,1);dirty=true;previews()});
+  });
  }
  previews();
  $("#planTitle").oninput=$("#planType").onchange=$("#planBody").oninput=()=>dirty=true;
