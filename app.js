@@ -151,9 +151,9 @@ function planEditor(id,defaultType="character"){
  let images=n?.blocks?n.blocks.filter(b=>b.image).map(b=>({data:b.image,name:b.name})):(n?.images||[]).map(im=>({...im}));
  let dirty=false,loading=false;
  $("#app").innerHTML=`<button class="back" id="planBack">← 작품 구상</button>
- <div class="editor-top"><div><div class="eyebrow">${esc(p.title)} · 작품 구상</div><input id="planTitle" class="title-input" type="text" placeholder="구상 제목" value="${esc(n?.title||"")}"></div></div>
+ <div class="editor-top"><div><div class="eyebrow">${esc(p.title)} · 작품 구상</div><input id="planTitle" name="creative-note-title" class="title-input" type="text" autocomplete="off" autocapitalize="sentences" inputmode="text" aria-label="구상 제목" placeholder="구상 제목" value="${esc(n?.title||"")}"></div></div>
  <label for="planType">분류</label><select id="planType">${Object.entries(PLAN_TYPES).map(([k,v])=>`<option value="${k}" ${(n?.type||defaultType)===k?"selected":""}>${v}</option>`).join("")}</select>
- <label for="planBody">내용</label><textarea id="planBody" class="editor" placeholder="내용을 작성하세요.">${esc(body)}</textarea>
+ <label for="planBody">내용</label><textarea id="planBody" name="creative-note-body" autocomplete="off" autocapitalize="sentences" class="editor" placeholder="내용을 작성하세요.">${esc(body)}</textarea>
  <section class="panel"><label for="planFile">이미지 첨부</label><input id="planFile" type="file" accept="image/*" multiple><div id="planPreviews" class="plan-images"></div></section>
  <div class="toolbar"><button class="primary" id="savePlan">저장</button>${n?'<button class="danger" id="deletePlan">휴지통으로</button>':""}</div>`;
  function previews(){
