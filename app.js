@@ -39,6 +39,29 @@ function closeModal(){
 }
 $("#modal").addEventListener("click",e=>{if(e.target===$("#modal"))closeModal()});
 function fileToData(f){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(f)})}
+function openPlanImage(im){
+ const viewer=$("#imageViewer"),stage=$("#imageViewerStage"),img=$("#imageViewerImg");
+ if(!im?.data||!/^data:image\//i.test(im.data)){toast("이미지를 열 수 없어요.");return}
+ const previousFocus=document.activeElement;
+ $("#imageViewerName").textContent=im.name||"첨부 이미지";
+ img.src=im.data;img.alt=im.name||"첨부 이미지";
+ stage.classList.remove("zoomed");stage.scrollTo(0,0);$("#imageViewerZoom").textContent="확대";
+ $("#imageViewerZoom").onclick=()=>{const zoomed=stage.classList.toggle("zoomed");$("#imageViewerZoom").textContent=zoomed?"화면에 맞추기":"확대";stage.scrollTo(0,0)};
+ $("#imageViewerClose").onclick=()=>viewer.close();
+ $("#imageViewerDownload").onclick=()=>{
+  try{
+   const [header,payload]=im.data.split(",",2),mime=header.match(/^data:([^;,]+)/i)?.[1]||"image/png";
+   const raw=header.includes(";base64")?atob(payload):decodeURIComponent(payload);
+   const bytes=header.includes(";base64")?Uint8Array.from(raw,c=>c.charCodeAt(0)):new TextEncoder().encode(raw);
+   const url=URL.createObjectURL(new Blob([bytes],{type:mime}));
+   const ext=({"image/jpeg":"jpg","image/png":"png","image/webp":"webp","image/gif":"gif","image/heic":"heic","image/svg+xml":"svg"})[mime]||"img";
+   const a=document.createElement("a");a.href=url;a.download=(im.name||"첨부 이미지."+ext).replace(/[\\/:*?"<>|]/g,"_");
+   document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+  }catch{toast("이미지를 다운로드하지 못했어요.")}
+ };
+ viewer.onclose=()=>{img.removeAttribute("src");previousFocus?.focus()};
+ viewer.showModal();
+}
 function renderHome(focusPos=null){
  document.body.classList.remove("editing","keyboard-open");
  clearTimeout(saveTimer);currentProject=null;currentEpisode=null;
@@ -132,7 +155,8 @@ function planEditor(id,defaultType="character"){
  <section class="panel"><label for="planFile">이미지 첨부</label><input id="planFile" type="file" accept="image/*" multiple><div id="planPreviews" class="plan-images"></div></section>
  <div class="toolbar"><button class="primary" id="savePlan">저장</button>${n?'<button class="danger" id="deletePlan">휴지통으로</button>':""}</div>`;
  function previews(){
-  $("#planPreviews").innerHTML=images.map((im,i)=>`<div class="preview-image"><img src="${esc(im.data)}" alt="${esc(im.name||"첨부 이미지")}"><button data-remove="${i}" aria-label="이미지 제거">×</button></div>`).join("");
+  $("#planPreviews").innerHTML=images.map((im,i)=>`<div class="preview-image"><button class="preview-open" data-view-image="${i}" aria-label="이미지 확대 보기"><img src="${esc(im.data)}" alt="${esc(im.name||"첨부 이미지")}"></button><button data-remove="${i}" aria-label="이미지 제거">×</button></div>`).join("");
+  document.querySelectorAll("[data-view-image]").forEach(b=>b.onclick=()=>openPlanImage(images[Number(b.dataset.viewImage)]));
   document.querySelectorAll("[data-remove]").forEach(b=>b.onclick=()=>{images.splice(Number(b.dataset.remove),1);dirty=true;previews()});
  }
  previews();
