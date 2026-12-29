@@ -207,7 +207,7 @@ function manuscriptHTML(html){
  return [...doc.body.childNodes].map(clean).join("");
 }
 function renderEditor(){
- const e=currentEpisode;applyWritingPrefs();$("#app").innerHTML=`<button class="back" id="projectBack">← ${esc(currentProject.title)}</button><div class="editor-top"><div><div class="eyebrow">${e.number}화 · ${esc(currentProject.title)}</div><input id="episodeTitle" type="text" value="${esc(e.title)}" placeholder="회차 제목" class="title-input"></div><span id="saveStatus" class="status">저장됨</span></div><div class="writing-settings"><div class="setting-group"><span class="setting-label">글꼴</span><button class="setting-btn ${writingPrefs.font==="serif"?"active":""}" data-font="serif">명조체</button><button class="setting-btn ${writingPrefs.font==="sans"?"active":""}" data-font="sans">고딕체</button></div><div class="setting-group"><span class="setting-label">크기</span><button class="setting-btn ${writingPrefs.size==="small"?"active":""}" data-size="small">작게</button><button class="setting-btn ${writingPrefs.size==="normal"?"active":""}" data-size="normal">보통</button><button class="setting-btn ${writingPrefs.size==="large"?"active":""}" data-size="large">크게</button></div><div class="setting-group"><span class="setting-label">줄간격</span><button class="setting-btn ${writingPrefs.spacing==="narrow"?"active":""}" data-spacing="narrow">좁게</button><button class="setting-btn ${writingPrefs.spacing==="normal"?"active":""}" data-spacing="normal">보통</button><button class="setting-btn ${writingPrefs.spacing==="wide"?"active":""}" data-spacing="wide">넓게</button></div><div class="setting-group"><span class="setting-label">들여쓰기</span><button class="setting-btn" data-indent="off">OFF</button><button class="setting-btn" data-indent="on">ON</button></div><div class="setting-group"><span class="setting-label">원고</span><button class="setting-btn ${writingPrefs.paper==="dark"?"active":""}" data-paper-choice="dark">다크</button><button class="setting-btn ${writingPrefs.paper==="light"?"active":""}" data-paper-choice="light">화이트</button></div></div><div class="editor-topbar"><div class="format-tools" role="toolbar" aria-label="글자 서식"><button data-format="bold" aria-label="굵게"><b>B</b> 굵게</button><button data-format="italic" aria-label="기울임"><i>I</i> 기울임</button><button data-format="underline" aria-label="밑줄"><u>U</u> 밑줄</button><button id="mutedFormat" aria-label="흐린 글씨" aria-pressed="false"><span class="gray-a">A</span> 흐린 글씨</button></div><button id="readMode" class="read-button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 6c-3-2-6-2-10-1v13c4-1 7-1 10 1 3-2 6-2 10-1V5c-4-1-7-1-10 1zM12 6v13"/></svg>읽기 모드</button></div><div id="editor" class="editor rich-editor" contenteditable="true" role="textbox" aria-multiline="true" aria-label="원고 작성" data-placeholder="이곳에 원고를 작성하세요…">${e.contentHTML!==undefined?manuscriptHTML(e.contentHTML):plainManuscriptHTML(e.content||"")}</div><div class="row between editor-meta"><span class="muted" id="charCount"></span><span class="muted">자동 저장</span></div><nav class="editor-bottombar" aria-label="회차 도구"><button id="prevEpisode">← 이전</button><button id="nextEpisode">다음 →</button><button id="copyEpisode">전체 복사</button><button id="singleTxt">TXT</button></nav>`;
+ const e=currentEpisode;applyWritingPrefs();$("#app").innerHTML=`<button class="back" id="projectBack">← ${esc(currentProject.title)}</button><div class="editor-top"><div><div class="eyebrow">${e.number}화 · ${esc(currentProject.title)}</div><input id="episodeTitle" type="text" value="${esc(e.title)}" placeholder="회차 제목" class="title-input"></div><span id="saveStatus" class="status">저장됨</span></div><div class="writing-settings"><div class="setting-group"><span class="setting-label">글꼴</span><button class="setting-btn ${writingPrefs.font==="serif"?"active":""}" data-font="serif">명조체</button><button class="setting-btn ${writingPrefs.font==="sans"?"active":""}" data-font="sans">고딕체</button></div><div class="setting-group"><span class="setting-label">크기</span><button class="setting-btn ${writingPrefs.size==="small"?"active":""}" data-size="small">작게</button><button class="setting-btn ${writingPrefs.size==="normal"?"active":""}" data-size="normal">보통</button><button class="setting-btn ${writingPrefs.size==="large"?"active":""}" data-size="large">크게</button></div><div class="setting-group"><span class="setting-label">줄간격</span><button class="setting-btn ${writingPrefs.spacing==="narrow"?"active":""}" data-spacing="narrow">좁게</button><button class="setting-btn ${writingPrefs.spacing==="normal"?"active":""}" data-spacing="normal">보통</button><button class="setting-btn ${writingPrefs.spacing==="wide"?"active":""}" data-spacing="wide">넓게</button></div><div class="setting-group"><span class="setting-label">들여쓰기</span><button class="setting-btn" data-indent="off">OFF</button><button class="setting-btn" data-indent="on">ON</button></div><div class="setting-group"><span class="setting-label">원고</span><button class="setting-btn ${writingPrefs.paper==="dark"?"active":""}" data-paper-choice="dark">다크</button><button class="setting-btn ${writingPrefs.paper==="light"?"active":""}" data-paper-choice="light">화이트</button></div></div><div class="editor-topbar"><div class="editor-toolrows"><div class="format-tools" role="toolbar" aria-label="글자 서식"><button data-format="bold" aria-label="굵게"><b>B</b></button><button data-format="italic" aria-label="기울임"><i>I</i></button><button data-format="underline" aria-label="밑줄"><u>U</u></button><button id="mutedFormat" aria-label="흐린 글씨" aria-pressed="false"><span class="gray-a">A</span></button></div><div class="format-tools punctuation-tools" role="toolbar" aria-label="문장 부호"><button data-insert-pair="“|”" aria-label="큰따옴표">“ ”</button><button data-insert-pair="‘|’" aria-label="작은따옴표">‘ ’</button><button data-insert-text="…" aria-label="말줄임표">…</button><button data-insert-text="—" aria-label="줄표">—</button></div></div><button id="readMode" class="read-button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 6c-3-2-6-2-10-1v13c4-1 7-1 10 1 3-2 6-2 10-1V5c-4-1-7-1-10 1zM12 6v13"/></svg>읽기 모드</button></div><div id="editor" class="editor rich-editor" contenteditable="true" role="textbox" aria-multiline="true" aria-label="원고 작성" data-placeholder="이곳에 원고를 작성하세요…">${e.contentHTML!==undefined?manuscriptHTML(e.contentHTML):plainManuscriptHTML(e.content||"")}</div><div class="row between editor-meta"><span class="muted" id="charCount"></span><span class="muted">자동 저장</span></div><nav class="editor-bottombar" aria-label="회차 도구"><button id="prevEpisode">← 이전</button><button id="nextEpisode">다음 →</button><button id="copyEpisode">전체 복사</button><button id="singleTxt">TXT</button></nav>`;
  $("#projectBack").onclick=()=>{persist();renderProject()};
  function syncControls(){
   document.querySelectorAll("[data-font], [data-size], [data-spacing], [data-indent], [data-paper-choice]").forEach(x=>{
@@ -233,11 +233,14 @@ function renderEditor(){
   let baseHeight=Math.max(window.innerHeight,viewport.height*viewport.scale);
   const updateKeyboard=()=>{
    const focused=document.activeElement;
-   const editing=!!focused&&(focused.matches("input[type=text],textarea,[contenteditable=true]"));
    const scale=viewport.scale||1;
    const visibleHeight=viewport.height*scale;
+   const keyboardInset=Math.max(0,window.innerHeight-(viewport.height+viewport.offsetTop));
+   document.documentElement.style.setProperty("--keyboard-inset",keyboardInset+"px");
+   const editing=focused===$("#editor");
    if(!editing&&Math.abs(scale-1)<0.05)baseHeight=Math.max(window.innerHeight,visibleHeight);
-   document.body.classList.toggle("keyboard-open",editing&&Math.abs(scale-1)<0.05&&baseHeight-visibleHeight>150);
+   const open=editing&&Math.abs(scale-1)<0.05&&baseHeight-visibleHeight>120;
+   document.body.classList.toggle("keyboard-open",open);
   };
   const afterFocus=()=>requestAnimationFrame(updateKeyboard);
   const onOrientation=()=>{baseHeight=window.innerHeight;afterFocus()};
@@ -253,6 +256,27 @@ function renderEditor(){
  editor.onpaste=ev=>{ev.preventDefault();document.execCommand("insertText",false,ev.clipboardData.getData("text/plain"));saveEditor()};
  let savedRange=null;
  function rememberSelection(){const sel=window.getSelection();if(sel.rangeCount&&editor.contains(sel.anchorNode)&&editor.contains(sel.focusNode))savedRange=sel.getRangeAt(0).cloneRange()}
+ function restoreSelection(){editor.focus();if(savedRange){const sel=window.getSelection();sel.removeAllRanges();sel.addRange(savedRange)}}
+ function insertPair(pair){
+  const [opening,closing]=pair.split("|"),sel=window.getSelection();
+  restoreSelection();
+  const range=window.getSelection().getRangeAt(0);
+  const selected=range.extractContents();
+  const start=document.createTextNode(opening),end=document.createTextNode(closing);
+  const fragment=document.createDocumentFragment();fragment.append(start,selected,end);
+  range.insertNode(fragment);
+  const caret=document.createRange();caret.setStartBefore(end);caret.collapse(true);
+  sel.removeAllRanges();sel.addRange(caret);savedRange=caret.cloneRange();
+  saveEditor();updateFormats();updateMuted();
+ }
+ document.querySelectorAll("[data-insert-pair]").forEach(button=>{
+  button.onpointerdown=ev=>{rememberSelection();ev.preventDefault()};
+  button.onclick=()=>insertPair(button.dataset.insertPair);
+ });
+ document.querySelectorAll("[data-insert-text]").forEach(button=>{
+  button.onpointerdown=ev=>{rememberSelection();ev.preventDefault()};
+  button.onclick=()=>{restoreSelection();document.execCommand("insertText",false,button.dataset.insertText);rememberSelection();saveEditor();updateFormats();updateMuted()};
+ });
  function updateFormats(){document.querySelectorAll("[data-format]").forEach(b=>{const on=document.queryCommandState(b.dataset.format);b.classList.toggle("active",on);b.setAttribute("aria-pressed",String(on))})}
  function isMuted(){const color=document.queryCommandValue("foreColor");return String(color).toLowerCase()==="#888888"||String(color)==="rgb(136, 136, 136)"}
  function updateMuted(){const on=isMuted();$("#mutedFormat").classList.toggle("active",on);$("#mutedFormat").setAttribute("aria-pressed",String(on))}

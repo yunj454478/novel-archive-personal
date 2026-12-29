@@ -144,8 +144,9 @@ textarea{resize:vertical;line-height:1.8}
 [data-tone="muted"]{color:#888888}
 [data-tone="normal"]{color:var(--paper-ink)}
 .editor-topbar{position:sticky;top:var(--header-height,60px);z-index:4;display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:4px 7px}
+.editor-toolrows{display:flex;align-items:center;gap:2px;min-width:0;flex:1}
 .format-tools{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:3px 0}
-.format-tools button{font-size:13px;padding:6px 10px}
+.format-tools button{font-size:14px;min-width:36px;min-height:34px;padding:5px 9px}
 .gray-a{color:#888;font-weight:700}
 .read-button{display:flex;align-items:center;gap:6px;border-left:1px solid var(--line);border-radius:0 9px 9px 0;padding:6px 9px;font-size:13px}
 .read-button svg{width:19px;height:19px;flex:none}
@@ -153,6 +154,8 @@ textarea{resize:vertical;line-height:1.8}
 .editor-bottombar button{padding:6px 10px;font-size:13px;border-radius:9px}
 .editing .wrap{padding-bottom:calc(60px + env(safe-area-inset-bottom,0px))}
 .keyboard-open .editor-bottombar{display:none}
+.keyboard-open .editor-topbar{position:fixed;top:auto;bottom:var(--keyboard-inset,0px);left:0;right:0;z-index:30;border-radius:12px 12px 0 0;background:var(--surface);padding:4px 8px}
+.keyboard-open .read-button{display:none}
 .format-tools button.active{color:var(--accent-bright);border-color:var(--accent)}
 .rich-editor{white-space:pre-wrap;overflow-wrap:anywhere;border:1px solid var(--paper-line);border-radius:11px;outline-color:var(--accent)}
  .rich-editor:focus,.editor:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
@@ -199,6 +202,10 @@ body.modal-open{position:fixed;left:0;right:0;width:100%;overflow:hidden}
  /* Safari auto-zooms focused text fields smaller than 16px. */
  input[type=text],input[type=number],textarea{font-size:16px}
  .rich-editor,.reading-view,textarea.editor{font-size:var(--writing-size-mobile,18px)}
+ .editor-toolrows{flex-direction:column;align-items:stretch;gap:0}
+ .editor-toolrows .format-tools{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;justify-content:space-around}
+ .editor-toolrows .format-tools::-webkit-scrollbar{display:none}
+ .editor-toolrows .format-tools button{flex:1 0 auto;min-width:40px;padding:5px 8px}
 }
 @media(max-width:480px){
  .editor-topbar{gap:4px;padding:5px}
@@ -238,5 +245,5 @@ body.modal-open{position:fixed;left:0;right:0;width:100%;overflow:hidden}
  <div class="image-viewer-actions"><button id="imageViewerDownload" class="primary">다운로드</button><button id="imageViewerDelete" class="danger">삭제</button></div>
 </dialog>
 <div id="toast" class="toast hidden"></div>
-<script src="app.js?v=27"></script>
+<script src="app.js?v=28"></script>
 </body></html>
