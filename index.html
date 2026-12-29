@@ -158,14 +158,14 @@ textarea{resize:vertical;line-height:1.8}
 .reading-view{white-space:pre-wrap;overflow-wrap:anywhere;padding:16px;border:1px solid var(--paper-line);border-radius:12px;max-height:65vh;overflow:auto}
 [data-tone="muted"]{color:#888888}
 [data-tone="normal"]{color:var(--paper-ink)}
-.editor-topbar{position:sticky;top:var(--header-height,60px);z-index:4;display:flex;flex-direction:column;align-items:stretch;gap:4px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:4px 7px}
-.format-tools{display:flex;align-items:center;flex-wrap:nowrap;gap:6px;margin:3px 0;min-width:0;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scrollbar-width:none}
-.format-tools::-webkit-scrollbar{display:none}
+.editor-topbar{position:sticky;top:var(--header-height,60px);z-index:4;display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:4px 7px}
+.editor-toolrows{display:flex;align-items:center;gap:2px;min-width:0;flex:1}
+.format-tools{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:3px 0}
 .format-tools button{flex:0 0 auto}
 .punctuation-tools{display:flex;align-items:center;gap:6px;border-left:1px solid var(--line);padding-left:8px;margin-left:2px;flex:none}
 .format-tools button{font-size:14px;min-width:36px;min-height:34px;padding:5px 9px}
 .gray-a{color:#888;font-weight:700}
-.read-button{align-self:flex-end;display:flex;align-items:center;gap:6px;border-radius:9px;padding:6px 9px;font-size:13px}
+.read-button{align-self:flex-end;display:flex;align-items:center;gap:6px;border-left:1px solid var(--line);border-radius:0 9px 9px 0;padding:6px 9px;font-size:13px}
 .read-button svg{width:19px;height:19px;flex:none}
 .editor-bottombar{position:fixed;bottom:0;left:0;right:0;z-index:6;display:flex;justify-content:center;gap:8px;background:var(--bg);border-top:1px solid var(--line);padding:4px 10px calc(4px + env(safe-area-inset-bottom,0px))}
 .editor-bottombar button{padding:6px 10px;font-size:13px;border-radius:9px}
@@ -218,10 +218,13 @@ body.modal-open{position:fixed;left:0;right:0;width:100%;overflow:hidden}
  /* Safari auto-zooms focused text fields smaller than 16px. */
  input[type=text],input[type=number],textarea{font-size:16px}
  .rich-editor,.reading-view,textarea.editor{font-size:var(--writing-size-mobile,18px)}
- .format-tools button{min-width:40px;padding:5px 8px}
+ .editor-toolrows{flex-direction:column;align-items:stretch;gap:0}
+ .editor-toolrows .format-tools{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;justify-content:space-around}
+ .editor-toolrows .format-tools::-webkit-scrollbar{display:none}
+ .editor-toolrows .format-tools button{flex:1 0 auto;min-width:40px;padding:5px 8px}
 }
 @media(max-width:480px){
- .editor-topbar{gap:3px;padding:5px}
+ .editor-topbar{gap:4px;padding:5px}
  .format-tools{gap:3px}
  .format-tools button,.read-button{font-size:12px;padding:7px 5px}
  .editor-bottombar{gap:5px}
@@ -258,5 +261,5 @@ body.modal-open{position:fixed;left:0;right:0;width:100%;overflow:hidden}
  <div class="image-viewer-actions"><button id="imageViewerDownload" class="primary">다운로드</button><button id="imageViewerDelete" class="danger">삭제</button></div>
 </dialog>
 <div id="toast" class="toast hidden"></div>
-<script src="app.js?v=31"></script>
+<script src="app.js?v=32"></script>
 </body></html>
