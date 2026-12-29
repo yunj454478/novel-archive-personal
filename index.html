@@ -19,13 +19,13 @@
  --paper-line:#35343e;--radius:16px;
 }
 :root[data-theme="light"]{
- color-scheme:light;--bg:#f5f4f1;--surface:#fff;--raised:#ebe9e5;--ink:#25242a;
+ color-scheme:light;--bg:#fff;--surface:#fff;--raised:#fff;--ink:#25242a;
  --muted:#6e6b75;--line:#d8d5dc;--paper-bg:#fffdf9;--paper-ink:#29252d;--paper-line:#d9d4d9;
 }
-:root[data-accent="yellow"]{--accent:#ffd43b;--accent-bright:#ffe16b;--accent-soft:#30270c}
+:root[data-accent="yellow"]{--accent:#ffe600;--accent-bright:#fff15c;--accent-soft:#332f0b}
 :root[data-accent="green"]{--accent:#70e75b;--accent-bright:#8aff79;--accent-soft:#173015}
 :root[data-theme="light"][data-accent="pink"]{--accent:#e83c89;--accent-bright:#b51f63;--accent-soft:#fae3ef}
-:root[data-theme="light"][data-accent="yellow"]{--accent:#e4b600;--accent-bright:#806300;--accent-soft:#f8f0d1}
+:root[data-theme="light"][data-accent="yellow"]{--accent:#e2c900;--accent-bright:#9a8500;--accent-soft:#fff9c7}
 :root[data-theme="light"][data-accent="green"]{--accent:#43b83b;--accent-bright:#21832a;--accent-soft:#e2f4de}
 :root[data-paper="light"]{--paper-bg:#fffdf9;--paper-ink:#29252d;--paper-line:#d9d4d9}
 *{box-sizing:border-box}
@@ -82,6 +82,11 @@ h2{font-size:21px;letter-spacing:-.035em;margin:0 0 12px}
 .hero-backdrop{position:absolute;z-index:-2;inset:0;width:100%;height:100%;object-fit:cover;filter:blur(35px);transform:scale(1.15);opacity:.44;pointer-events:none}
 .project-hero:after{content:"";position:absolute;z-index:-1;inset:0;background:linear-gradient(180deg,#0b0b0e20 0%,#11111645 42%,#111116 100%);pointer-events:none}
 .hero-cover{width:clamp(140px,43vw,210px);aspect-ratio:3/4;border-radius:12px;object-fit:cover;box-shadow:0 16px 38px #0009;border:1px solid #ffffff25;margin:0 auto 18px;display:block}
+:root[data-theme="light"] .project-hero{background:#fff;border-color:var(--line)}
+:root[data-theme="light"] .project-hero:after{background:linear-gradient(180deg,#ffffff55 0%,#fff 55%,#fff 100%)}
+:root[data-theme="light"] .hero-backdrop{opacity:.18;filter:blur(46px);transform:scale(1.2)}
+:root[data-theme="light"] .hero-details,:root[data-theme="light"] .hero-genre{color:var(--muted)}
+:root[data-theme="light"] .project-hero h1{color:var(--ink);text-shadow:0 1px 0 #fff}
 .hero-placeholder{display:grid;place-items:center;font-size:42px;color:var(--accent);background:linear-gradient(140deg,#3c2035,#17131f)}
 .project-hero h1{font-size:clamp(23px,5.8vw,34px);margin:5px 0 7px;overflow-wrap:anywhere}
 .hero-details{max-width:640px;min-width:0}
@@ -254,5 +259,5 @@ body.modal-open{position:fixed;left:0;right:0;width:100%;overflow:hidden}
  <div class="image-viewer-actions"><button id="imageViewerDownload" class="primary">다운로드</button><button id="imageViewerDelete" class="danger">삭제</button></div>
 </dialog>
 <div id="toast" class="toast hidden"></div>
-<script src="app.js?v=29"></script>
+<script src="app.js?v=30"></script>
 </body></html>
