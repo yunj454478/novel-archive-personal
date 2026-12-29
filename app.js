@@ -1,14 +1,24 @@
 const DB_NAME="novel-archive-db", DB_VERSION=1, STORE="projects";
 let db, currentProject=null, currentEpisode=null, selected=new Set(), selectionMode=false, saveTimer=null, homeQuery="", projectTab="episodes";
 let libraryView=(()=>{try{return localStorage.getItem("novel-archive-library-view")==="list"?"list":"grid"}catch{return "grid"}})();
-const WRITING_DEFAULTS={font:"serif",size:"normal",paper:"dark",spacing:"normal",indent:false};
+const WRITING_DEFAULTS={font:"serif",size:"normal",paper:"dark",spacing:"normal",indent:false,theme:"dark",accent:"pink"};
 let writingPrefs={...WRITING_DEFAULTS,...(()=>{try{return JSON.parse(localStorage.getItem("novel-archive-writing-prefs")||"{}")}catch{return {}}})()};
 function writingFont(){return writingPrefs.font==="sans"?'-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif':'"Archive Myeongjo","AppleMyungjo","Batang","바탕",serif'}
 function writingSize(){return ({small:"14px",normal:"17px",large:"20px"})[writingPrefs.size]||"17px"}
 function mobileWritingSize(){return ({small:"16px",normal:"18px",large:"21px"})[writingPrefs.size]||"18px"}
 function writingSpacing(){return ({narrow:"1.55",normal:"1.95",wide:"2.35"})[writingPrefs.spacing]||"1.95"}
-function applyWritingPrefs(){document.documentElement.dataset.indent=writingPrefs.indent?"on":"off";document.documentElement.style.setProperty("--writing-size-mobile",mobileWritingSize());document.documentElement.dataset.paper=writingPrefs.paper==="light"?"light":"dark";document.documentElement.style.setProperty("--writing-font",writingFont());document.documentElement.style.setProperty("--writing-size",writingSize());document.documentElement.style.setProperty("--writing-spacing",writingSpacing())}
+function applyWritingPrefs(){document.documentElement.dataset.indent=writingPrefs.indent?"on":"off";document.documentElement.dataset.theme=writingPrefs.theme==="light"?"light":"dark";document.documentElement.dataset.accent=["pink","yellow","green"].includes(writingPrefs.accent)?writingPrefs.accent:"pink";document.documentElement.style.setProperty("--writing-size-mobile",mobileWritingSize());document.documentElement.dataset.paper=writingPrefs.paper==="light"?"light":"dark";document.documentElement.style.setProperty("--writing-font",writingFont());document.documentElement.style.setProperty("--writing-size",writingSize());document.documentElement.style.setProperty("--writing-spacing",writingSpacing());const meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.content=writingPrefs.theme==="light"?"#f5f4f1":"#0b0b0e";if(typeof nativeArchive==="function")nativeArchive("setTheme",{theme:writingPrefs.theme}).catch(()=>{})}
 function saveWritingPrefs(){try{localStorage.setItem("novel-archive-writing-prefs",JSON.stringify(writingPrefs))}catch{}applyWritingPrefs()}
+function showAppSettings(){
+ modal(`<div class="modal-head"><h2>화면 설정</h2><button id="closeAppSettings" aria-label="닫기">×</button></div>
+ <div class="setting-group"><span class="setting-label">배경</span><button class="setting-btn" data-app-theme="dark">다크</button><button class="setting-btn" data-app-theme="light">화이트</button></div>
+ <div class="setting-group"><span class="setting-label">포인트 색상</span><button class="setting-btn" data-app-accent="pink">네온 핑크</button><button class="setting-btn" data-app-accent="yellow">노랑</button><button class="setting-btn" data-app-accent="green">네온 그린</button></div>`);
+ $("#closeAppSettings").onclick=closeModal;
+ function sync(){document.querySelectorAll("[data-app-theme],[data-app-accent]").forEach(b=>{const active=b.dataset.appTheme?b.dataset.appTheme===writingPrefs.theme:b.dataset.appAccent===writingPrefs.accent;b.classList.toggle("active",active);b.setAttribute("aria-pressed",String(active))})}
+ document.querySelectorAll("[data-app-theme]").forEach(b=>b.onclick=()=>{writingPrefs.theme=b.dataset.appTheme;saveWritingPrefs();sync()});
+ document.querySelectorAll("[data-app-accent]").forEach(b=>b.onclick=()=>{writingPrefs.accent=b.dataset.appAccent;saveWritingPrefs();sync()});
+ sync();
+}
 const $=s=>document.querySelector(s);
 function openDB(){return new Promise((resolve,reject)=>{const r=indexedDB.open(DB_NAME,DB_VERSION);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains(STORE))r.result.createObjectStore(STORE,{keyPath:"id"})};r.onsuccess=()=>{db=r.result;resolve()};r.onerror=()=>reject(r.error)})}
 function allProjects(){return new Promise((res,rej)=>{const r=db.transaction(STORE).objectStore(STORE).getAll();r.onsuccess=()=>res(r.result.sort((a,b)=>(b.updated||0)-(a.updated||0)));r.onerror=()=>rej(r.error)})}
@@ -313,7 +323,7 @@ function openReader(id){
    <article class="reading-view reader-content" tabindex="0" aria-label="원고 읽기. 터치하면 메뉴를 표시합니다."><div class="reader-text">${e.contentHTML!==undefined?manuscriptHTML(e.contentHTML):plainManuscriptHTML(e.content||"")}</div></article>
    <nav class="reader-nav" aria-label="읽기 회차 이동"><button id="readerPrev" ${index===0?"disabled":""}>← 이전화</button><div class="reading-progress"><progress id="readProgress" max="100" value="0"></progress><span id="readPercent">0%</span></div><button id="readerNext" ${index===episodes.length-1?"disabled":""}>다음화 →</button></nav>
    <section id="readerPrefs" class="reader-prefs hidden" aria-label="화면 설정"><div class="row between"><strong>화면 설정</strong><button id="closeReaderPrefs">닫기</button></div>
-   ${[["font","글꼴",[["serif","명조체"],["sans","고딕체"]]],["size","크기",[["small","작게"],["normal","보통"],["large","크게"]]],["spacing","줄간격",[["narrow","좁게"],["normal","보통"],["wide","넓게"]]],["indent","들여쓰기",[["off","OFF"],["on","ON"]]],["paper","배경",[["dark","다크"],["light","화이트"]]]].map(([key,label,opts])=>`<div class="setting-group"><span class="setting-label">${label}</span>${opts.map(([v,t])=>`<button class="setting-btn" data-pref="${key}" data-value="${v}">${t}</button>`).join("")}</div>`).join("")}</section>`,"reader-card reader-expanded reading-screen");
+   ${[["font","글꼴",[["serif","명조체"],["sans","고딕체"]]],["size","크기",[["small","작게"],["normal","보통"],["large","크게"]]],["spacing","줄간격",[["narrow","좁게"],["normal","보통"],["wide","넓게"]]],["indent","들여쓰기",[["off","OFF"],["on","ON"]]],["paper","원고 배경",[["dark","다크"],["light","화이트"]]],["theme","앱 배경",[["dark","다크"],["light","화이트"]]],["accent","포인트 색상",[["pink","네온 핑크"],["yellow","노랑"],["green","네온 그린"]]]].map(([key,label,opts])=>`<div class="setting-group"><span class="setting-label">${label}</span>${opts.map(([v,t])=>`<button class="setting-btn" data-pref="${key}" data-value="${v}">${t}</button>`).join("")}</div>`).join("")}</section>`,"reader-card reader-expanded reading-screen");
   const card=$("#modalCard"),content=$(".reader-content");
   function showBars(show){barsVisible=show;card.classList.toggle("reader-bars-hidden",expanded&&!show&&!settingsOpen)}
   function updateProgress(){
@@ -393,7 +403,7 @@ async function showTrash(){const ps=await allProjects(),deletedProjects=ps.filte
  document.querySelectorAll("[data-restore-episode]").forEach(b=>b.onclick=async()=>{const [pid,eid]=b.dataset.restoreEpisode.split("|"),p=ps.find(x=>x.id===pid),e=p.episodes.find(x=>x.id===eid);delete e.deletedAt;await put(p);showTrash();toast("회차를 복원했어요.")});
  document.querySelectorAll("[data-purge-episode]").forEach(b=>b.onclick=async()=>{if(!confirm("회차를 영구 삭제할까요?"))return;const [pid,eid]=b.dataset.purgeEpisode.split("|"),p=ps.find(x=>x.id===pid);p.episodes=p.episodes.filter(e=>e.id!==eid);await put(p);showTrash();toast("영구 삭제했어요.")});
 }
-$("#backupBtn").onclick=backupAll;$("#restoreBtn").onclick=()=>$("#restoreFile").click();$("#trashBtn").onclick=showTrash;
+$("#backupBtn").onclick=backupAll;$("#restoreBtn").onclick=()=>$("#restoreFile").click();$("#trashBtn").onclick=showTrash;$("#settingsBtn").onclick=showAppSettings;
 $("#restoreFile").onchange=async ev=>{
  const f=ev.target.files[0];if(!f)return;
  try{
